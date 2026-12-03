@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ファンタジー順位表</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#16202c;--sub:#5b6776;--line:#e2e6eb;--accent:#0b5cad;--B:#0b5cad;--SP:#c2410c;--RP:#0f766e;--up:#15803d;--down:#b91c1c;--hl:#fff4d6;--bonus:#a16207}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f141a;--card:#18202a;--ink:#e8edf2;--sub:#9aa6b4;--line:#2a3542;--accent:#6aa8f0;--B:#6aa8f0;--SP:#f0915a;--RP:#4cc6b4;--up:#4ade80;--down:#f87171;--hl:#2e2814;--bonus:#e0b44a}}
+:root[data-theme="dark"]{--bg:#0f141a;--card:#18202a;--ink:#e8edf2;--sub:#9aa6b4;--line:#2a3542;--accent:#6aa8f0;--B:#6aa8f0;--SP:#f0915a;--RP:#4cc6b4;--up:#4ade80;--down:#f87171;--hl:#2e2814;--bonus:#e0b44a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;line-height:1.5;font-size:14px}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:22px;margin:0}
+h2{font-size:16px;margin:28px 0 10px;padding-left:10px;border-left:4px solid var(--accent)}
+.lead{color:var(--sub);margin:2px 0 0;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--sub);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.team{cursor:pointer}
+tr.team:hover td{background:var(--hl)}
+tr.team td.rk{font-size:18px;font-weight:800;width:56px}
+.mv{font-size:11px;margin-left:2px}.mv.up{color:var(--up)}.mv.down{color:var(--down)}
+tr.team td.nm{font-weight:700;font-size:15px}
+.big{font-size:17px;font-weight:800}
+tr.roster>td{background:var(--bg);padding:8px}
+.cat{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;color:#fff;margin-right:4px}
+.cat.B{background:var(--B)}.cat.SP{background:var(--SP)}.cat.RP{background:var(--RP)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chips{font-size:12px;color:var(--sub)}
+.chips span{margin-right:8px;white-space:nowrap}
+.bonus{color:var(--bonus)}
+.muted{color:var(--sub);font-size:12px}
+.list li{list-style:none;padding:6px 0;border-bottom:1px dashed var(--line)}
+.list{margin:0;padding:0}
+svg text{fill:var(--sub);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;margin-top:6px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.hide-sm{}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}.hide-sm{display:none}th,td{padding:7px 4px}}
+</style>
+
+
+
+
+
+<!--THEME--><meta name="robots" content="noindex,nofollow"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet"><style>:root{--bg:#eef1f5;--card:#fff;--ink:#0b1a2e;--sub:#5a6a80;--line:#dce2ea;--accent:#041e42;--navy:#041e42;--navy2:#0c2c56;--red:#c8102e;--B:#1d4f9a;--SP:#c8102e;--RP:#007a68;--bat:#1d4f9a;--sp:#c8102e;--rp:#007a68;--hl:#f3f6fb;--me:#fff3f4;--bonus:#b26b00;--up:#0f7b3f;--down:#c8102e;--thead:#f4f6f9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#06101d;--card:#0e1b2d;--ink:#e9eef5;--sub:#93a2b6;--line:#1f3049;--accent:#7fb0ff;--navy:#020b17;--navy2:#0a1a30;--red:#ff4d63;--B:#6fa2ff;--SP:#ff6b7d;--RP:#3fd0b5;--bat:#6fa2ff;--sp:#ff6b7d;--rp:#3fd0b5;--hl:#13243b;--me:#2a1420;--bonus:#f2b443;--up:#4ade80;--down:#ff6b7d;--thead:#0a1626}}
+:root[data-theme="dark"]{--bg:#06101d;--card:#0e1b2d;--ink:#e9eef5;--sub:#93a2b6;--line:#1f3049;--accent:#7fb0ff;--navy:#020b17;--navy2:#0a1a30;--red:#ff4d63;--B:#6fa2ff;--SP:#ff6b7d;--RP:#3fd0b5;--bat:#6fa2ff;--sp:#ff6b7d;--rp:#3fd0b5;--hl:#13243b;--me:#2a1420;--bonus:#f2b443;--up:#4ade80;--down:#ff6b7d;--thead:#0a1626}
+body{font-family:"Noto Sans JP","Hiragino Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+.cond,h1,h2,th,td.n,.big,.timer,.rk,.slots b,.bal .big{font-family:"Barlow Condensed","Noto Sans JP",sans-serif}
+.topbar{background:var(--navy);color:#fff;border-bottom:4px solid var(--red);position:sticky;top:0;z-index:10}
+.topbar .in{max-width:1200px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:14px}
+.topbar .mark{width:34px;height:34px;border-radius:6px;background:var(--red);display:grid;place-items:center;flex:none}
+.topbar .mark svg{width:22px;height:22px}
+.topbar h1{color:#fff;font-size:22px;font-weight:800;letter-spacing:.02em;margin:0;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .kick{font-family:"Barlow Condensed",sans-serif;font-size:12px;letter-spacing:.18em;color:#9fb3cf;font-weight:700;text-transform:uppercase}
+.topbar .lead,.topbar p{color:#c7d3e6!important;margin:0;font-size:12px}
+.topbar .grow{flex:1;min-width:0}
+.topbar .chip{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}
+.topbar .btn{background:transparent;border-color:rgba(255,255,255,.4);color:#fff}
+.subnav{background:var(--navy2);}
+.subnav .in{max-width:1200px;margin:0 auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto}
+.subnav a{color:#c7d3e6;text-decoration:none;font-family:"Barlow Condensed","Noto Sans JP",sans-serif;font-weight:700;font-size:14px;letter-spacing:.04em;padding:9px 12px;border-bottom:3px solid transparent;white-space:nowrap}
+.subnav a:hover{color:#fff}
+.subnav a.on{color:#fff;border-bottom-color:var(--red)}
+h2{font-size:20px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;border-left:none!important;padding-left:0!important;margin:28px 0 10px;display:flex;align-items:baseline;gap:10px;color:var(--ink)}
+h2::after{content:"";flex:1;height:2px;background:var(--line);transform:translateY(-4px)}
+h2 .en{font-size:12px;letter-spacing:.16em;color:var(--red);font-weight:700}
+.card{border-radius:6px!important;border:1px solid var(--line);box-shadow:0 1px 2px rgba(4,30,66,.06)}
+th{background:var(--thead);color:var(--sub);font-size:13px!important;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-bottom:2px solid var(--line)}
+td.n{font-size:16px;font-weight:600}
+td b,td.n b{font-weight:800}
+.btn{border-radius:4px!important;font-weight:700}
+.btn.pri{background:var(--navy)!important;border-color:var(--navy)!important;color:#fff!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.pri{background:var(--red)!important;border-color:var(--red)!important}}
+:root[data-theme="dark"] .btn.pri{background:var(--red)!important;border-color:var(--red)!important}
+.cat,.tag{border-radius:2px!important;font-family:"Barlow Condensed","Noto Sans JP",sans-serif;font-weight:700;letter-spacing:.04em;font-size:12px!important;padding:1px 6px!important}
+.seg button,.tabs button{border-radius:4px!important;font-weight:700}
+.seg button.on,.tabs button.on{background:var(--navy)!important;color:#fff!important;border-color:var(--navy)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button.on,:root:not([data-theme="light"]) .tabs button.on{background:var(--red)!important;border-color:var(--red)!important}}
+.rk{font-size:24px!important;font-weight:800!important}
+.big{font-size:22px!important;font-weight:800!important}
+.hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%)!important;color:#fff;border:none!important;border-radius:6px!important;position:relative;overflow:hidden}
+.hero::before{content:"ON THE CLOCK";position:absolute;right:16px;top:8px;font-family:"Barlow Condensed",sans-serif;font-size:11px;letter-spacing:.2em;color:#9fb3cf;font-weight:700}
+.hero.mine{border-left:6px solid var(--red)!important}
+.hero.mine::before{content:"YOUR PICK";color:#ff8a9a}
+.hero .who small{color:#9fb3cf!important}
+.hero .who b{font-size:26px!important;font-weight:800}
+.hero .timer{font-size:48px!important;font-weight:800;color:#fff;margin-top:10px}
+.hero .timer.low{color:#ff5a6e!important}
+.hero .pbar{background:rgba(255,255,255,.15)}
+.hero .pbar div{background:var(--red)}
+.slots div{border-radius:4px!important;background:var(--thead)}
+.board th{background:var(--navy)!important;color:#fff!important}
+.board th.me{background:var(--red)!important}
+.toast{background:var(--navy)!important;color:#fff!important;border-left:4px solid var(--red);border-radius:4px!important}
+.modal .box{border-radius:6px!important;border-top:5px solid var(--red)}
+tr.team td.nm{font-size:17px!important;font-weight:800}
+.card h2{font-size:16px;margin:0 0 10px}
+.card h2::after{height:1px}
+@media(max-width:700px){.topbar h1{font-size:18px}.topbar .lead{display:none}.hero .timer{font-size:36px!important}}
+.logo{width:22px;height:22px;object-fit:contain;vertical-align:-6px;margin-right:6px;background:#fff;border-radius:50%;padding:2px;box-shadow:0 0 0 1px var(--line);flex:none}
+.logo.sm{width:16px;height:16px;vertical-align:-3px;margin-right:4px;padding:1px}
+tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(--red)}
+</style><!--/THEME-->
+</head>
+<body>
+<header class="topbar"><div class="in"><div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 4.6c2.2 2.3 2.2 12.5 0 14.8M16.5 4.6c-2.2 2.3-2.2 12.5 0 14.8"/></svg></div><div class="grow"><div class="kick">Fantasy League · Standings</div><h1 id="league">順位表</h1><p class="lead" id="upd"></p></div></div></header>
+<nav class="subnav"><div class="in"><a href="../season/" class="on">順位表</a><a href="../season/owner.html" class="">オーナー</a><a href="../draft/" class="">ドラフト</a><a href="../index.html" class="">得点ルール</a></div></nav>
+<main>
+
+<h2>順位表 <span class="en">STANDINGS</span></h2>
+<div class="card"><table id="stand"></table></div>
+<p class="muted">行をタップすると選手ごとの得点を表示する。チーム名からオーナーページへ移動する。</p>
+
+<h2>首位との差の推移 <span class="en">RACE</span></h2>
+<div class="card"><div id="chart"></div><div class="legend" id="legend"></div></div>
+
+<div class="grid2">
+  <div><h2>昨日のベスト <span class="en">TOP PERFORMERS</span></h2><div class="card"><ul class="list" id="yest"></ul></div></div>
+  <div><h2>直近7日 <span class="en">HOT</span></h2><div class="card"><ul class="list" id="wtop"></ul></div></div>
+</div>
+<div class="grid2">
+  <div><h2>月間王者 <span class="en">MONTHLY</span></h2><div class="card"><ul class="list" id="monthly"></ul></div></div>
+  <div><h2>週間MVP <span class="en">WEEKLY</span></h2><div class="card"><ul class="list" id="weeks"></ul></div></div>
+</div>
+</main>
+<script>
+const L={single:"単打",double:"二塁打",triple:"三塁打",homeRun:"本塁打",run:"得点",rbi:"打点",walk:"四球",hitByPitch:"死球",stolenBase:"盗塁",caughtStealing:"盗塁死",strikeOut:"三振",
+out:"アウト",p_strikeOut:"奪三振",win:"勝利",save:"セーブ",hold:"ホールド",blownSave:"セーブ失敗",qualityStart:"QS",earnedRun:"自責点",hit:"被安打",p_walk:"与四球",hitBatsman:"与死球",p_hitByPitch:"与死球",
+longHomeRun:"特大HR",hardHit:"110mph安打",infieldSingle:"内野安打",highHeatStrikeout:"100mph奪三振",unluckyOut:"不運な凡打",unluckyHitAllowed:"不運な被安打"};
+const CN={B:"野手",SP:"先発",RP:"救援"};
+const f1=v=>(+v||0).toLocaleString("ja-JP",{minimumFractionDigits:1,maximumFractionDigits:1});
+const SN={C:"捕手","1B":"一塁","2B":"二塁","3B":"三塁",SS:"遊撃",OF:"外野",DH:"指名打者",SP:"先発",RP:"救援"};
+"use strict";
+const logo=(id,c="")=>id?`<img class="logo ${c}" src="https://www.mlbstatic.com/team-logos/${id}.svg" alt="" loading="lazy">`:"";
+const COLORS=["#2563eb","#dc2626","#16a34a","#9333ea","#ea580c","#0891b2","#ca8a04","#db2777"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const md=d=>{const [y,m,dd]=d.split("-");return `${+m}/${+dd}`};
+const chips=(c,x)=>Object.entries(c||{}).filter(([k,v])=>v&&L[k]).map(([k,v])=>`<span>${L[k]}${v}</span>`).join("")+Object.entries(x||{}).map(([k,v])=>`<span class="bonus">${L[k]}${v}</span>`).join("");
+let D,open=null;
+const src=new URLSearchParams(location.search).get("data")||"../data/season/standings.json";
+const load=u=>fetch(u+"?t="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});
+load(src).then(d=>{D=d;render()}).catch(()=>load("../data/season2025/standings.json").then(d=>{D=d;render();$("upd").textContent="開幕前のため、2025年の指名を今の得点ルールで再集計した結果を表示中"})).catch(()=>{$("upd").textContent="データを読み込めませんでした"});
+
+function render(){
+  $("league").textContent=D.league;
+  $("upd").textContent=D.lastDate?`${md(D.lastDate)}（現地）の試合まで反映・更新 ${D.updated}`:"まだ試合がありません";
+  drawStand();drawChart();
+  const tcol=Object.fromEntries(D.teams.map((t,i)=>[t.name,COLORS[D.teams.findIndex(x=>x.id===t.id)%8]]));
+  $("yest").innerHTML=D.yesterday.map(p=>`<li><span class="cat ${p.cat}">${CN[p.cat]}</span>${logo(p.teamId,"sm")}<b>${esc(p.name)}</b> <span class="muted">${esc(p.owner)}</span><b style="float:right">${f1(p.points)}</b><div class="chips">${chips(p.c,p.x_c)}</div></li>`).join("")||`<li class="muted">なし</li>`;
+  $("wtop").innerHTML=D.weekTop.map(p=>`<li><span class="cat ${p.cat}">${CN[p.cat]}</span>${logo(p.teamId,"sm")}<b>${esc(p.name)}</b> <span class="muted">${p.owner?esc(p.owner):"指名なし"}</span><b style="float:right">${f1(p.points)}</b></li>`).join("");
+  const tn=Object.fromEntries(D.teams.map(t=>[t.id,t.name]));
+  $("monthly").innerHTML=D.monthly.slice().reverse().map(m=>`<li>${+m.month.slice(5)}月 ${m.done?"🏆":"<span class='muted'>首位</span>"} <b>${esc(tn[m.teamId])}</b><span style="float:right">${f1(m.points)}</span></li>`).join("");
+  $("weeks").innerHTML=D.weeks.slice().reverse().slice(0,8).map(w=>`<li><span class="muted">${md(w.from)}〜${md(w.to)}</span> <span class="cat ${w.cat}">${CN[w.cat]}</span>${logo(w.teamId,"sm")}<b>${esc(w.name)}</b> <span class="muted">${w.owner?esc(w.owner):"指名なし"}</span><span style="float:right">${f1(w.points)}</span></li>`).join("");
+}
+function drawStand(){
+  let h=`<tr><th>順位</th><th>チーム</th><th class="n">合計</th><th class="n">首位差</th><th class="n">昨日</th><th class="n hide-sm">7日</th><th class="n hide-sm">今月</th>${D.oldTotals?'<th class="n">旧ルール</th>':""}</tr>`;
+  for(const t of D.teams){
+    const dv=t.prevRank-t.rank,mv=dv>0?`<span class="mv up">▲${dv}</span>`:dv<0?`<span class="mv down">▼${-dv}</span>`:"";
+    h+=`<tr class="team" data-id="${t.id}"><td class="rk">${t.rank}${mv}</td><td class="nm"><a href="owner.html?id=${t.id}${new URLSearchParams(location.search).get("data")?"&data="+encodeURIComponent(new URLSearchParams(location.search).get("data")):""}" onclick="event.stopPropagation()">${esc(t.name)}</a></td><td class="n big">${f1(t.total)}</td><td class="n">${t.rank===1?"—":f1(D.teams[0].total-t.total)}</td><td class="n">+${f1(t.yesterday)}</td><td class="n hide-sm">${f1(t.week)}</td><td class="n hide-sm">${f1(t.month)}</td>${D.oldTotals?`<td class="n">${D.oldTotals[t.id]!=null?f1(D.oldTotals[t.id])+`<div class="muted">${1+Object.values(D.oldTotals).filter(v=>v>D.oldTotals[t.id]).length}位</div>`:""}</td>`:""}</tr>`;
+    if(open===t.id)h+=`<tr class="roster"><td colspan="${D.oldTotals?8:7}">${roster(t)}</td></tr>`;
+  }
+  $("stand").innerHTML=h;
+}
+function roster(t){
+  return `<table><tr><th>選手</th><th class="n">合計</th><th class="n">首位差</th><th class="n">昨日</th><th class="n hide-sm">7日</th></tr>`+t.players.map(p=>`<tr><td><span class="cat ${p.cat}">${SN[p.slot]||CN[p.cat]||""}</span>${logo(p.teamId,"sm")}${esc(p.name)}${p.to?` <span class="muted">（〜${md(p.to)}）</span>`:""}${p.from!==t.players[0].from&&p.from>D.series.dates[0]?` <span class="muted">（${md(p.from)}〜）</span>`:""}
+  <div class="chips">${chips(p.c,p.x_c)}</div></td><td class="n"><b>${f1(p.total)}</b></td><td class="n">${p.yesterday?f1(p.yesterday):""}</td><td class="n hide-sm">${p.week?f1(p.week):""}</td></tr>`).join("")+`</table>`;
+}
+function drawChart(){
+  const ds=D.series.dates;if(!ds.length){$("chart").innerHTML="";return}
+  const ids=Object.keys(D.series.teams),lead=ds.map((_,i)=>Math.max(...ids.map(t=>D.series.teams[t][i])));
+  const gap=Object.fromEntries(ids.map(t=>[t,D.series.teams[t].map((v,i)=>v-lead[i])]));
+  const W=Math.min(960,$("chart").clientWidth||600),H=260,pl=48,pr=10,pt=10,pb=24;
+  const min=Math.min(-10,...ids.flatMap(t=>gap[t]));
+  const x=i=>pl+(W-pl-pr)*i/Math.max(1,ds.length-1),y=v=>pt+(H-pt-pb)*(v/min);
+  let s=`<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="チーム別の首位との差の推移">`;
+  for(let k=0;k<=4;k++){const v=min*k/4;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${k?Math.round(v).toLocaleString():"首位"}</text>`}
+  [...new Set(ds.map(d=>d.slice(0,7)))].forEach(m=>{const i=ds.findIndex(d=>d.startsWith(m));s+=`<text x="${x(i)}" y="${H-6}">${+m.slice(5)}月</text>`});
+  D.teams.forEach(t=>{const c=COLORS[ids.indexOf(t.id)%8];
+    s+=`<polyline fill="none" stroke="${c}" stroke-width="${open===t.id?3.5:2}" opacity="${open&&open!==t.id?.3:1}" points="${gap[t.id].map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1)).join(" ")}"/>`});
+  $("chart").innerHTML=s+"</svg>";
+  $("legend").innerHTML=D.teams.map(t=>`<span><i style="background:${COLORS[ids.indexOf(t.id)%8]}"></i>${esc(t.name)}</span>`).join("");
+}
+$("stand").onclick=e=>{const tr=e.target.closest("tr.team");if(!tr)return;open=open===tr.dataset.id?null:tr.dataset.id;drawStand();drawChart()};
+addEventListener("resize",()=>D&&drawChart());
+</script>
+</body>
+</html>
