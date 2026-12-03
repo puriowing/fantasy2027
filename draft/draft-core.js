@@ -5,16 +5,12 @@ var DraftCore = (function () {
   var SLOT_NAME = { C: "捕手", "1B": "一塁", "2B": "二塁", "3B": "三塁", SS: "遊撃", OF: "外野", DH: "指名打者", SP: "先発", RP: "救援" };
 
   function newState() {
-    return { version: 0, status: "setup", league: "ファンタジーリーグ", teams: [], order: [], seconds: 60,
-      slots: SLOTS, picks: [], queues: {}, deadline: null, remaining: null, adminKey: "" };
+    return { version: 0, status: "setup", league: "ファンタジーリーグ", teams: [], seconds: 60, slots: SLOTS,
+      picks: [], queues: {}, deadline: null, remaining: null, adminKey: "",
+      round: 0, sub: 0, pending: [], bids: {}, results: [] };
   }
   function rounds(s) { var n = 0; for (var k in s.slots) n += s.slots[k]; return n; }
   function totalPicks(s) { return s.teams.length * rounds(s); }
-  function turnTeam(s, no) {
-    var n = s.order.length; if (!n) return null;
-    var r = Math.floor(no / n), i = no % n;
-    return r % 2 === 0 ? s.order[i] : s.order[n - 1 - i];
-  }
   function counts(s, teamId) {
     var c = {}; for (var k in s.slots) c[k] = 0;
     s.picks.forEach(function (p) { if (p.teamId === teamId) c[p.slot] = (c[p.slot] || 0) + 1; });
@@ -30,7 +26,6 @@ var DraftCore = (function () {
   }
   function canTake(s, teamId, player) { return openSlots(s, teamId, player).length > 0; }
   function taken(s) { var t = {}; s.picks.forEach(function (p) { t[p.playerId] = p.teamId; }); return t; }
-
   function autoChoice(s, teamId, pool, poolList) {
     var t = taken(s);
     var q = (s.queues[teamId] || []).filter(function (id) { return pool[id] && !t[id] && canTake(s, teamId, pool[id]); });
@@ -41,23 +36,46 @@ var DraftCore = (function () {
     }
     return null;
   }
-  function shuffle(a, rnd) {
-    a = a.slice();
-    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; }
-    return a;
-  }
-  function doPick(s, teamId, playerId, slot, now, auto) {
-    var no = s.picks.length;
-    s.picks.push({ no: no, round: Math.floor(no / s.teams.length) + 1, teamId: teamId, playerId: playerId, slot: slot, auto: !!auto, at: now });
-    if (s.picks.length >= totalPicks(s)) { s.status = "done"; s.deadline = null; }
-    else s.deadline = now + s.seconds * 1000;
-  }
   function isAdmin(s, a) { return !s.adminKey || a.key === s.adminKey; }
+  function allTeams(s) { return s.teams.map(function (t) { return t.id; }); }
+
+  function resolve(s, now, pool, poolList, rnd) {
+    s.pending.forEach(function (tm) {
+      if (!s.bids[tm]) {
+        var id = autoChoice(s, tm, pool, poolList);
+        if (id) s.bids[tm] = { playerId: id, slot: openSlots(s, tm, pool[id])[0], auto: true };
+      }
+    });
+    var groups = {}, order = [];
+    s.pending.forEach(function (tm) {
+      var b = s.bids[tm]; if (!b) return;
+      if (!groups[b.playerId]) { groups[b.playerId] = []; order.push(b.playerId); }
+      groups[b.playerId].push(tm);
+    });
+    var entry = { round: s.round, sub: s.sub, items: [] }, losers = [];
+    order.forEach(function (pid) {
+      var tms = groups[pid], win = tms.length > 1 ? tms[Math.floor(rnd() * tms.length)] : tms[0];
+      var b = s.bids[win];
+      s.picks.push({ no: s.picks.length, round: s.round, sub: s.sub, teamId: win, playerId: pid, slot: b.slot,
+        auto: !!b.auto, lottery: tms.length > 1, at: now });
+      entry.items.push({ playerId: pid, teams: tms, winner: win,
+        auto: tms.filter(function (t) { return s.bids[t].auto; }) });
+      tms.forEach(function (t) { if (t !== win) losers.push(t); });
+    });
+    s.results.push(entry);
+    s.bids = {};
+    if (losers.length) { s.sub++; s.pending = losers; }
+    else if (s.round >= rounds(s)) { s.status = "done"; s.pending = []; s.deadline = null; return; }
+    else { s.round++; s.sub = 1; s.pending = allTeams(s); }
+    s.deadline = now + s.seconds * 1000;
+  }
 
   function apply(s, a, now, poolList, rnd) {
     rnd = rnd || Math.random;
     var pool = {}; poolList.forEach(function (p) { pool[p.id] = p; });
     s = JSON.parse(JSON.stringify(s || newState()));
+    var d = newState(); for (var k in d) if (s[k] === undefined) s[k] = d[k];
+    s.slots = SLOTS;
     var err = null;
     switch (a.action) {
       case "setup":
@@ -69,33 +87,31 @@ var DraftCore = (function () {
         s.seconds = Math.max(10, Math.min(600, +a.seconds || 60));
         if (a.league) s.league = String(a.league);
         if (a.newKey !== undefined) s.adminKey = String(a.newKey);
-        s.order = []; s.picks = []; s.queues = {}; s.status = "ready";
+        s.picks = []; s.queues = {}; s.results = []; s.bids = {}; s.pending = []; s.round = 0; s.sub = 0; s.status = "ready";
         break;
       case "start":
         if (!isAdmin(s, a)) { err = "幹事キーが違います"; break; }
         if (s.status !== "ready") { err = "開始できる状態ではありません"; break; }
-        s.order = shuffle(s.teams.map(function (t) { return t.id; }), rnd);
-        s.status = "drafting"; s.deadline = now + (s.seconds + 15) * 1000;
+        s.status = "drafting"; s.round = 1; s.sub = 1; s.pending = allTeams(s); s.bids = {};
+        s.deadline = now + (s.seconds + 15) * 1000;
         break;
-      case "pick":
-        if (s.status !== "drafting") { err = "いまは指名できません"; break; }
-        if (a.pickNo !== s.picks.length) { err = "ほかの指名が先に入りました。画面を更新します"; break; }
-        if (turnTeam(s, s.picks.length) !== a.teamId) { err = "あなたの番ではありません"; break; }
+      case "bid":
+        if (s.status !== "drafting") { err = "いまは入札できません"; break; }
+        if (a.round !== s.round || a.sub !== s.sub) { err = "入札の回が変わりました。画面を更新します"; break; }
+        if (s.pending.indexOf(a.teamId) < 0) { err = "この回は入札の必要がありません"; break; }
         var p = pool[a.playerId];
         if (!p) { err = "選手が見つかりません"; break; }
         if (taken(s)[p.id]) { err = "その選手はすでに指名されています"; break; }
         var open = openSlots(s, a.teamId, p);
         if (!open.length) { err = "この選手を入れられる枠が空いていません"; break; }
-        var slot = a.slot && open.indexOf(a.slot) >= 0 ? a.slot : open[0];
-        doPick(s, a.teamId, p.id, slot, now, false);
+        s.bids[a.teamId] = { playerId: p.id, slot: a.slot && open.indexOf(a.slot) >= 0 ? a.slot : open[0] };
+        if (s.pending.every(function (t) { return s.bids[t]; })) resolve(s, now, pool, poolList, rnd);
         break;
-      case "autopick":
-        if (s.status !== "drafting") { err = "いまは指名できません"; break; }
-        if (a.pickNo !== s.picks.length) { err = "skip"; break; }
+      case "resolve":
+        if (s.status !== "drafting") { err = "skip"; break; }
+        if (a.round !== s.round || a.sub !== s.sub) { err = "skip"; break; }
         if (now < s.deadline - 500) { err = "まだ持ち時間が残っています"; break; }
-        var tm = turnTeam(s, s.picks.length), id = autoChoice(s, tm, pool, poolList);
-        if (!id) { err = "指名できる選手がいません"; break; }
-        doPick(s, tm, id, openSlots(s, tm, pool[id])[0], now, true);
+        resolve(s, now, pool, poolList, rnd);
         break;
       case "queue":
         if (!s.teams.some(function (t) { return t.id === a.teamId; })) { err = "チームが見つかりません"; break; }
@@ -113,10 +129,12 @@ var DraftCore = (function () {
         break;
       case "undo":
         if (!isAdmin(s, a)) { err = "幹事キーが違います"; break; }
-        if (!s.picks.length) { err = "取り消す指名がありません"; break; }
-        s.picks.pop();
-        if (s.status === "done") s.status = "drafting";
-        if (s.status === "drafting") s.deadline = now + s.seconds * 1000;
+        var last = s.results.pop();
+        if (!last) { err = "取り消す開票がありません"; break; }
+        s.picks = s.picks.filter(function (p) { return !(p.round === last.round && p.sub === last.sub); });
+        s.round = last.round; s.sub = last.sub; s.bids = {};
+        s.pending = [].concat.apply([], last.items.map(function (i) { return i.teams; }));
+        if (s.status === "done" || s.status === "drafting") { s.status = "drafting"; s.deadline = now + s.seconds * 1000; }
         break;
       case "reset":
         if (!isAdmin(s, a)) { err = "幹事キーが違います"; break; }
@@ -130,10 +148,12 @@ var DraftCore = (function () {
     return { state: s };
   }
   function publicState(s) {
-    var o = JSON.parse(JSON.stringify(s)); o.hasKey = !!o.adminKey; delete o.adminKey; return o;
+    var o = JSON.parse(JSON.stringify(s)); o.hasKey = !!o.adminKey; delete o.adminKey;
+    var b = {}; for (var k in o.bids) b[k] = true; o.bids = b;
+    return o;
   }
-  return { newState: newState, apply: apply, publicState: publicState, turnTeam: turnTeam, counts: counts,
-    totalPicks: totalPicks, rounds: rounds, SLOTS: SLOTS, SLOT_ORDER: SLOT_ORDER, CAT_NAME: CAT_NAME, SLOT_NAME: SLOT_NAME,
-    openSlots: openSlots, eligSlots: eligSlots };
+  return { newState: newState, apply: apply, publicState: publicState, counts: counts, totalPicks: totalPicks,
+    rounds: rounds, SLOTS: SLOTS, SLOT_ORDER: SLOT_ORDER, CAT_NAME: CAT_NAME, SLOT_NAME: SLOT_NAME,
+    openSlots: openSlots, eligSlots: eligSlots, taken: taken };
 })();
 if (typeof module !== "undefined") module.exports = DraftCore;
