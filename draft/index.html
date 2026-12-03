@@ -168,7 +168,7 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
         <label class="muted"><input type="checkbox" id="hide" checked>指名済みを隠す</label>
       </div>
       <div class="plist"><table id="ptbl"></table></div>
-      <p class="muted">「昨季pt」は2026年の成績を今の得点ルールで計算した参考値。守備位置は2026年に20試合以上守った位置（DHは誰でも可）。☆を付けた選手は「指名候補リスト」に入り、時間切れのときはリストの上から自動で指名される。</p>
+      <p class="muted">「昨季pt」は2026年の成績を今の得点ルールで計算した参考値。守備位置は2026年に20試合以上守った位置（DHは誰でも可）。☆を付けた選手は「指名候補リスト」に入り、時間切れのときはリストの上から自動で指名される。<a href="?demo=1">1人でデモを試す</a></p>
     </section>
     <aside data-pane="team">
       <div class="card">
@@ -201,10 +201,14 @@ const CN=DraftCore.CAT_NAME,SN=DraftCore.SLOT_NAME,SO=DraftCore.SLOT_ORDER;
 const f1=v=>(+v||0).toLocaleString("ja-JP",{minimumFractionDigits:1,maximumFractionDigits:1});
 let POOL=[],BYID={},S=null,offset=0,me=null,cat="ALL",lastVersion=-1,lastPicks=0,autoSent=-1,busy=false,shownOrder=false;
 try{me=localStorage.getItem("draft_me")}catch(e){}
+const DEMO=new URLSearchParams(location.search).has("demo");let LS=null,cpuAt=null,demoDone=false;
+if(DEMO)me="t4";
 const pname=p=>p.jp||p.kana||p.name;
 const logo=(id,c="")=>id?`<img class="logo ${c}" src="https://www.mlbstatic.com/team-logos/${id}.svg" alt="" loading="lazy">`:"";
 
 async function api(body){
+  if(DEMO){const j={now:Date.now()};if(body){const r=DraftCore.apply(LS,body,Date.now(),POOL);if(r.state)LS=r.state;j.error=r.error}
+    j.state=DraftCore.publicState(LS);offset=0;update(j.state);return j}
   const opt=body?{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}:{};
   const r=await fetch(API_URL+(body?"":(API_URL.includes("?")?"&":"?")+"t="+Date.now()),opt);
   const j=await r.json(); offset=j.now-Date.now();
@@ -228,6 +232,7 @@ function update(s){
   if(me&&!S.teams.some(t=>t.id===me))me=null;
   if(s.version===lastVersion)return; lastVersion=s.version;
   if(s.status==="drafting"&&s.picks.length===0&&!shownOrder){shownOrder=true;showOrder()}
+  if(DEMO&&s.status==="done"&&!demoDone){demoDone=true;setTimeout(demoEnd,900)}
   render();
 }
 function showOrder(){
@@ -236,7 +241,7 @@ function showOrder(){
 }
 function render(){
   $("league").textContent=S.league+" ドラフト";
-  $("status").textContent={setup:"準備中",ready:"開始待ち",drafting:"指名中",paused:"一時停止",done:"終了"}[S.status];
+  $("status").textContent={setup:"準備中",ready:"開始待ち",drafting:"指名中",paused:"一時停止",done:"終了"}[S.status];if(DEMO)$("status").textContent="デモ・"+$("status").textContent;
   $("meBtn").textContent=me?teamName(me):"観戦中";
   renderSeg();renderPlayers();renderTeam();renderBoard();renderHero();
 }
@@ -303,11 +308,36 @@ function renderBoard(){
   $("board").innerHTML=h+"</table>";
 }
 function chooseTeam(){
+  if(DEMO){demoIntro();return}
   modal(`<h3>あなたのチームを選んでください</h3>
   ${S.teams.length?`<div class="teamgrid">${S.teams.map(t=>`<button class="btn ${t.id===me?"pri":""}" data-me="${t.id}">${esc(t.name)}</button>`).join("")}</div>`:`<p class="muted">まだチームが登録されていません。</p>`}
-  <button class="btn" data-me="">観戦する</button> <button class="btn" onclick="adminPanel()">幹事メニュー</button> <button class="btn" onclick="modal('')">閉じる</button>`);
+  <button class="btn" data-me="">観戦する</button> <button class="btn" onclick="adminPanel()">幹事メニュー</button> <a class="btn" href="?demo=1" style="text-decoration:none">1人でデモを試す</a> <button class="btn" onclick="modal('')">閉じる</button>`);
+}
+function demoIntro(){
+  modal(`<h3>デモモード</h3><p>あなたは <b>HG</b> チームです。OB・ED・KWの3チームは自動で指名します。</p>
+  <ul class="muted" style="padding-left:18px;margin:6px 0 12px"><li>指名順は抽選で決まり、偶数巡目は逆順になる（スネーク方式）</li><li>自分の番が来たら「指名」を押す。持ち時間は45秒</li><li>☆を付けた選手は、時間切れのとき上から自動で指名される</li><li>デモの指名は保存されず、本番のドラフトには影響しない</li></ul>
+  <div class="ctrl"><button class="btn pri" data-demo="start">抽選して開始</button><a class="btn" href="./" style="text-decoration:none">本番の画面に戻る</a></div>`);
+}
+function demoEnd(){
+  const mine=S.picks.filter(p=>p.teamId===me).sort((a,b)=>SO.indexOf(a.slot)-SO.indexOf(b.slot));
+  const sum=mine.reduce((a,p)=>a+BYID[p.playerId].ref,0);
+  const rank=1+S.teams.filter(t=>S.picks.filter(p=>p.teamId===t.id).reduce((a,p)=>a+BYID[p.playerId].ref,0)>sum).length;
+  modal(`<h3>デモのドラフト終了</h3><p>あなたのチームの昨季ptの合計は <b>${f1(sum)}</b>（4チーム中${rank}位）でした。</p>
+  <ul class="list" style="padding:0;margin:0 0 12px">${mine.map(p=>`<li style="list-style:none;padding:3px 0"><span class="cat ${BYID[p.playerId].cat}">${SN[p.slot]}</span>${logo(BYID[p.playerId].teamId,"sm")}${esc(pname(BYID[p.playerId]))} <span class="muted">${p.round}巡</span></li>`).join("")}</ul>
+  <div class="ctrl"><button class="btn pri" data-demo="restart">もう一度</button><button class="btn" onclick="modal('')">ボードを見る</button></div>`);
+}
+function cpu(){
+  if(!S||S.status!=="drafting")return;
+  const no=S.picks.length,t=DraftCore.turnTeam(S,no);
+  if(t===me){cpuAt=null;return}
+  if(cpuAt===null){cpuAt=Date.now()+1200+Math.random()*1500;return}
+  if(Date.now()<cpuAt||busy)return; cpuAt=null;
+  const tk=takenMap(),c=POOL.filter(p=>!tk[p.id]&&DraftCore.openSlots(S,t,p).length).slice(0,4);
+  const p=c[Math.floor(Math.random()*c.length)];
+  if(p)act({action:"pick",teamId:t,playerId:p.id,pickNo:no});
 }
 function adminPanel(){
+  if(DEMO){toast("デモモードでは幹事メニューは使えません");return}
   const k=sessionStorage.getItem("draft_key")||"";
   modal(`<div class="admin"><h3>幹事メニュー</h3>
   <label>幹事キー${S.hasKey?"":"（最初の設定時に決める）"}</label><input type="password" id="akey" value="${esc(k)}">
@@ -325,7 +355,8 @@ function adminPanel(){
 document.addEventListener("click",async e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.c){cat=t.dataset.c;renderSeg();renderPlayers()}
-  else if(t.dataset.me!==undefined){me=t.dataset.me||null;try{me?localStorage.setItem("draft_me",me):localStorage.removeItem("draft_me")}catch(e){}modal("");render()}
+  else if(t.dataset.demo){if(t.dataset.demo==="restart"){location.reload();return}modal("");shownOrder=false;await act({action:"start"})}
+  else if(t.dataset.me!==undefined){if(DEMO){toast("デモではHGチーム固定です");return}me=t.dataset.me||null;try{me?localStorage.setItem("draft_me",me):localStorage.removeItem("draft_me")}catch(e){}modal("");render()}
   else if(t.dataset.pick){const p=BYID[t.dataset.pick],open=DraftCore.openSlots(S,me,p);
     modal(`<h3>${esc(pname(p))} を指名しますか？</h3><p>${logo(p.teamId)}<span class="cat ${p.cat}">${CN[p.cat]}</span>${esc(posTxt(p))} ${esc(p.teamJa||p.team)}・昨季 ${f1(p.ref)}pt</p>
     ${open.length>1?`<p class="muted">入れる枠を選んでください</p>`:`<p class="muted">${SN[open[0]]}の枠に入ります</p>`}
@@ -348,6 +379,8 @@ document.querySelector('[data-pane="players"]').classList.add("show");
 
 (async()=>{
   POOL=await (await fetch("players.json")).json();BYID=Object.fromEntries(POOL.map(p=>[p.id,p]));
+  if(DEMO){LS=DraftCore.newState();await api({action:"setup",league:"デモ",teams:["OB","ED","KW","HG"],seconds:45});demoIntro();
+    setInterval(cpu,400);setInterval(tick,250);return}
   if(!window.API_URL){update(DraftCore.publicState(DraftCore.newState()));$("status").textContent="準備中";$("turnName").textContent="ドラフトは準備中";$("pickInfo").textContent="PREVIEW";$("nextInfo").textContent="幹事がスプレッドシート版を設置すると、仲間と同時に指名できるようになる。今は選手一覧だけ見られる。";return}
   await api().catch(()=>toast("サーバーにつながりません"));
   if(S&&!me&&S.teams.length)chooseTeam();
