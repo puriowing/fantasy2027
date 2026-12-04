@@ -7,7 +7,7 @@ var DraftCore = (function () {
   function newState() {
     return { version: 0, status: "setup", league: "ファンタジーリーグ", teams: [], seconds: 60, slots: SLOTS,
       picks: [], queues: {}, deadline: null, remaining: null, adminKey: "",
-      round: 0, sub: 0, pending: [], bids: {}, results: [] };
+      round: 0, sub: 0, pending: [], bids: {}, results: [], cap: 6000 };
   }
   function rounds(s) { var n = 0; for (var k in s.slots) n += s.slots[k]; return n; }
   function totalPicks(s) { return s.teams.length * rounds(s); }
@@ -28,13 +28,48 @@ var DraftCore = (function () {
   function taken(s) { var t = {}; s.picks.forEach(function (p) { t[p.playerId] = p.teamId; }); return t; }
   function autoChoice(s, teamId, pool, poolList) {
     var t = taken(s);
-    var q = (s.queues[teamId] || []).filter(function (id) { return pool[id] && !t[id] && canTake(s, teamId, pool[id]); });
+    var feas = anyFeasible(s, teamId, pool, poolList), low = feas ? 0 : cheapestFit(s, teamId, poolList);
+    var fit = function (p) { var o = openSlots(s, teamId, p); return o.length && (feas ? capCheck(s, teamId, p, o[0], pool, poolList).ok : p.ref <= low + 0.01); };
+    var q = (s.queues[teamId] || []).filter(function (id) { return pool[id] && !t[id] && fit(pool[id]); });
     if (q.length) return q[0];
     for (var i = 0; i < poolList.length; i++) {
       var p = poolList[i];
-      if (!t[p.id] && canTake(s, teamId, p)) return p.id;
+      if (!t[p.id] && fit(p)) return p.id;
     }
     return null;
+  }
+  var SLOT_LIST = ["C", "1B", "2B", "3B", "SS", "OF", "OF", "OF", "DH", "SP", "SP", "SP", "RP", "RP", "RP"];
+  function teamTotal(s, teamId, pool) {
+    var t = 0; s.picks.forEach(function (p) { if (p.teamId === teamId && pool[p.playerId]) t += pool[p.playerId].ref; }); return t;
+  }
+  function capCheck(s, teamId, player, slot, pool, poolList) {
+    var c = counts(s, teamId), t = taken(s), reserve = 0;
+    c[slot] = (c[slot] || 0) + 1;
+    var used = {}; used[player.id] = 1;
+    var cheapAll = poolList.filter(function (p) { return !t[p.id] && p.id !== player.id; }).sort(function (x, y) { return x.ref - y.ref; });
+    SLOT_ORDER.forEach(function (k) {
+      var need = Math.max(0, s.slots[k] - (c[k] || 0));
+      for (var i = 0; i < cheapAll.length && need > 0; i++) {
+        var p = cheapAll[i];
+        if (!used[p.id] && eligSlots(p).indexOf(k) >= 0) { used[p.id] = 1; reserve += p.ref; need--; }
+      }
+    });
+    var total = teamTotal(s, teamId, pool), after = total + player.ref;
+    return { ok: after + reserve <= s.cap, total: total, after: after, reserve: reserve, cap: s.cap };
+  }
+  function cheapestFit(s, teamId, poolList) {
+    var t = taken(s), m = Infinity;
+    poolList.forEach(function (p) { if (!t[p.id] && openSlots(s, teamId, p).length && p.ref < m) m = p.ref; });
+    return m;
+  }
+  function anyFeasible(s, teamId, pool, poolList) {
+    var t = taken(s);
+    for (var i = poolList.length - 1; i >= 0; i--) {
+      var p = poolList[i]; if (t[p.id]) continue;
+      var o = openSlots(s, teamId, p);
+      if (o.length && capCheck(s, teamId, p, o[0], pool, poolList).ok) return true;
+    }
+    return false;
   }
   function isAdmin(s, a) { return !s.adminKey || a.key === s.adminKey; }
   function allTeams(s) { return s.teams.map(function (t) { return t.id; }); }
@@ -67,7 +102,6 @@ var DraftCore = (function () {
     if (losers.length) { s.sub++; s.pending = losers; }
     else if (s.round >= rounds(s)) { s.status = "done"; s.pending = []; s.deadline = null; return; }
     else { s.round++; s.sub = 1; s.pending = allTeams(s); }
-    s.deadline = now + s.seconds * 1000;
   }
 
   function apply(s, a, now, poolList, rnd) {
@@ -84,7 +118,7 @@ var DraftCore = (function () {
         var names = (a.teams || []).map(function (x) { return String(x).trim(); }).filter(Boolean);
         if (names.length < 2 || names.length > 8) { err = "参加チームは2〜8チームにしてください"; break; }
         s.teams = names.map(function (n, i) { return { id: "t" + (i + 1), name: n }; });
-        s.seconds = Math.max(10, Math.min(600, +a.seconds || 60));
+        if (a.cap) s.cap = Math.max(1000, Math.min(50000, Math.round(+a.cap)));
         if (a.league) s.league = String(a.league);
         if (a.newKey !== undefined) s.adminKey = String(a.newKey);
         s.picks = []; s.queues = {}; s.results = []; s.bids = {}; s.pending = []; s.round = 0; s.sub = 0; s.status = "ready";
@@ -93,7 +127,6 @@ var DraftCore = (function () {
         if (!isAdmin(s, a)) { err = "幹事キーが違います"; break; }
         if (s.status !== "ready") { err = "開始できる状態ではありません"; break; }
         s.status = "drafting"; s.round = 1; s.sub = 1; s.pending = allTeams(s); s.bids = {};
-        s.deadline = now + (s.seconds + 15) * 1000;
         break;
       case "bid":
         if (s.status !== "drafting") { err = "いまは入札できません"; break; }
@@ -104,13 +137,20 @@ var DraftCore = (function () {
         if (taken(s)[p.id]) { err = "その選手はすでに指名されています"; break; }
         var open = openSlots(s, a.teamId, p);
         if (!open.length) { err = "この選手を入れられる枠が空いていません"; break; }
-        s.bids[a.teamId] = { playerId: p.id, slot: a.slot && open.indexOf(a.slot) >= 0 ? a.slot : open[0] };
-        if (s.pending.every(function (t) { return s.bids[t]; })) resolve(s, now, pool, poolList, rnd);
+        var slot = a.slot && open.indexOf(a.slot) >= 0 ? a.slot : open[0];
+        var cc = capCheck(s, a.teamId, p, slot, pool, poolList);
+        if (!cc.ok && (anyFeasible(s, a.teamId, pool, poolList) || p.ref > cheapestFit(s, a.teamId, poolList) + 0.01)) { err = "総合ポイントの上限（" + s.cap + "）を超えるため入札できません"; break; }
+        s.bids[a.teamId] = { playerId: p.id, slot: slot };
+        break;
+      case "unbid":
+        if (s.status !== "drafting" || s.pending.indexOf(a.teamId) < 0) { err = "skip"; break; }
+        delete s.bids[a.teamId];
         break;
       case "resolve":
         if (s.status !== "drafting") { err = "skip"; break; }
         if (a.round !== s.round || a.sub !== s.sub) { err = "skip"; break; }
-        if (now < s.deadline - 500) { err = "まだ持ち時間が残っています"; break; }
+        if (!isAdmin(s, a)) { err = "指名オープンは幹事だけが行えます"; break; }
+        if (!a.force && !s.pending.every(function (t) { return s.bids[t]; })) { err = "まだ入札していないチームがあります"; break; }
         resolve(s, now, pool, poolList, rnd);
         break;
       case "queue":
@@ -134,7 +174,7 @@ var DraftCore = (function () {
         s.picks = s.picks.filter(function (p) { return !(p.round === last.round && p.sub === last.sub); });
         s.round = last.round; s.sub = last.sub; s.bids = {};
         s.pending = [].concat.apply([], last.items.map(function (i) { return i.teams; }));
-        if (s.status === "done" || s.status === "drafting") { s.status = "drafting"; s.deadline = now + s.seconds * 1000; }
+        if (s.status === "done") s.status = "drafting";
         break;
       case "reset":
         if (!isAdmin(s, a)) { err = "幹事キーが違います"; break; }
@@ -154,6 +194,6 @@ var DraftCore = (function () {
   }
   return { newState: newState, apply: apply, publicState: publicState, counts: counts, totalPicks: totalPicks,
     rounds: rounds, SLOTS: SLOTS, SLOT_ORDER: SLOT_ORDER, CAT_NAME: CAT_NAME, SLOT_NAME: SLOT_NAME,
-    openSlots: openSlots, eligSlots: eligSlots, taken: taken };
+    openSlots: openSlots, eligSlots: eligSlots, taken: taken, capCheck: capCheck, teamTotal: teamTotal, SLOT_LIST: SLOT_LIST };
 })();
 if (typeof module !== "undefined") module.exports = DraftCore;

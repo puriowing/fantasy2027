@@ -26,7 +26,7 @@ main{max-width:1200px;margin:0 auto;padding:12px 16px 80px}
 .timer.low{color:var(--warn)}
 .pbar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;width:100%}
 .pbar div{height:100%;background:var(--accent);transition:width .3s}
-.cols{display:grid;grid-template-columns:1fr 340px;gap:12px;margin-top:12px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:12px;margin-top:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
 .card h2{font-size:14px;margin:0 0 8px}
 .ctrl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
@@ -34,6 +34,7 @@ main{max-width:1200px;margin:0 auto;padding:12px 16px 80px}
 .seg button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 input[type=search],input[type=text],input[type=number],input[type=password],textarea{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 8px;border-radius:8px;font:inherit}
 .plist{max-height:62vh;overflow:auto}
+.plist td.nm{white-space:normal}
 table{width:100%;border-collapse:collapse}
 td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{font-size:12px;color:var(--sub);position:sticky;top:0;background:var(--card)}
@@ -80,6 +81,18 @@ tr.gone td{opacity:.35}
   .nm small{display:block;margin:0;font-size:11px}
   td,th{padding:6px 4px}
 }
+.capnum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.capnum div{background:var(--thead,#f4f6f9);border-radius:4px;padding:4px 6px;text-align:center}
+.capnum b{display:block;font-family:"Barlow Condensed","Noto Sans JP",sans-serif;font-size:20px}
+.capbar{display:flex;height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:8px}
+table.plan{table-layout:auto}
+table.plan td{padding:5px 4px;font-size:13px;vertical-align:middle;white-space:normal}
+table.plan td:first-child{width:62px}
+table.plan td:last-child{white-space:nowrap;text-align:right}
+table.plan .btn{padding:3px 8px;font-size:12px}
+table.plan tr.fixed td{background:var(--me)}
+table.plan tr.lost td{background:rgba(200,16,46,.07)}
+.lostnote{color:var(--red);font-size:11px;font-weight:700}
 </style>
 
 
@@ -168,20 +181,17 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
         <label class="muted"><input type="checkbox" id="hide" checked>指名済みを隠す</label>
       </div>
       <div class="plist"><table id="ptbl"></table></div>
-      <p class="muted">「昨季pt」は2026年の成績を今の得点ルールで計算した参考値。守備位置は2026年に20試合以上守った位置（DHは誰でも可）。☆を付けた選手は「指名候補リスト」に入り、時間切れのときはリストの上から自動で指名される。<a href="?demo=1">1人でデモを試す</a></p>
+      <p class="muted">「昨季pt」は2026年の成績を今の得点ルールで計算した参考値。守備位置は2026年に20試合以上守った位置（DHは誰でも可）。<a href="?demo=1">1人でデモを試す</a></p>
     </section>
     <aside data-pane="team">
       <div class="card">
-        <h2 id="myTitle">自分のチーム</h2>
-        <div class="slots" id="slots"></div>
-        <ul class="roster" id="roster"></ul>
+        <h2 id="myTitle">自分の指名一覧</h2>
+        <div id="capbox"></div>
+        <table class="plan" id="plan"></table>
+        <p class="muted">選手一覧の「＋」で仮置きできる。確定した選手（🔒）以外はいつでも外せる。仮置きした選手がほかのチームに指名されると赤で表示される。</p>
       </div>
       <div class="card" style="margin-top:12px">
-        <h2>指名候補リスト（☆）</h2>
-        <ul class="queue" id="queue"></ul>
-      </div>
-      <div class="card" style="margin-top:12px">
-        <h2>最近の指名</h2>
+        <h2>開票結果</h2>
         <ul class="feed" id="feed"></ul>
       </div>
     </aside>
@@ -192,26 +202,27 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
   <button data-t="players" class="on">選手</button><button data-t="board">ボード</button><button data-t="team">チーム</button>
 </nav>
 <div id="modal"></div>
-<script src="config.js?v=20261204b"></script>
-<script src="draft-core.js?v=20261204b"></script>
+<script src="config.js?v=20261204c"></script>
+<script src="draft-core.js?v=20261204c"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const CN=DraftCore.CAT_NAME,SN=DraftCore.SLOT_NAME,SO=DraftCore.SLOT_ORDER;
+const CN=DraftCore.CAT_NAME,SN=DraftCore.SLOT_NAME,SO=DraftCore.SLOT_ORDER,SL=DraftCore.SLOT_LIST;
 const f1=v=>(+v||0).toLocaleString("ja-JP",{minimumFractionDigits:1,maximumFractionDigits:1});
-let POOL=[],BYID={},S=null,offset=0,me=null,cat="ALL",lastVersion=-1,lastPicks=0,autoSent=-1,busy=false,shownOrder=false;
-try{me=localStorage.getItem("draft_me")}catch(e){}
-const DEMO=new URLSearchParams(location.search).has("demo");let LS=null,cpuAt=null,demoDone=false;
-if(DEMO)me="t4";
+const DEMO=new URLSearchParams(location.search).has("demo");
+let POOL=[],BYID={},S=null,LS=null,me=null,cat="ALL",lastVersion=-1,busy=false,shownStart=false,demoDone=false;
+if(DEMO)me="t4";else{try{me=localStorage.getItem("draft_me")}catch(e){}}
 const pname=p=>p.jp||p.kana||p.name;
 const logo=(id,c="")=>id?`<img class="logo ${c}" src="https://www.mlbstatic.com/team-logos/${id}.svg" alt="" loading="lazy">`:"";
+const adminKey=()=>{if(DEMO)return"";try{return sessionStorage.getItem("draft_key")||""}catch(e){return""}};
+const isAdminHere=()=>DEMO||!!adminKey();
 
 async function api(body){
   if(DEMO){const j={now:Date.now()};if(body){const r=DraftCore.apply(LS,body,Date.now(),POOL);if(r.state)LS=r.state;j.error=r.error}
-    j.state=DraftCore.publicState(LS);offset=0;update(j.state);return j}
+    j.state=DraftCore.publicState(LS);update(j.state);return j}
   const opt=body?{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}:{};
   const r=await fetch(API_URL+(body?"":(API_URL.includes("?")?"&":"?")+"t="+Date.now()),opt);
-  const j=await r.json(); offset=j.now-Date.now();
+  const j=await r.json();
   if(j.state)update(j.state);
   return j;
 }
@@ -224,29 +235,48 @@ function toast(t){const d=document.createElement("div");d.className="toast";d.te
 function modal(html){$("modal").innerHTML=html?`<div class="modal"><div class="box">${html}</div></div>`:""}
 const teamName=id=>(S.teams.find(t=>t.id===id)||{}).name||"—";
 const takenMap=()=>Object.fromEntries(S.picks.map(p=>[p.playerId,p.teamId]));
+const posTxt=p=>p.cat==="B"?((p.elig&&p.elig.length?p.elig.join("/"):"DH")):"";
+const fits=(p,k)=>k==="ALL"||(p.cat==="B"?(p.elig||[]).includes(k):p.cat===k);
 
 let MYBID={};try{MYBID=JSON.parse(localStorage.getItem("draft_mybid")||"{}")}catch(e){}
 const bidKey=()=>S?`${S.round}-${S.sub}`:"";
-function myBid(){if(!me||!S)return null;if(DEMO&&LS&&LS.bids[me])return LS.bids[me].playerId;const b=MYBID[me];return b&&b.key===bidKey()&&S.bids[me]?b.playerId:null}
+function myBid(){if(!me||!S||!S.bids[me])return null;if(DEMO)return LS.bids[me]&&LS.bids[me].playerId;const b=MYBID[me];return b&&b.key===bidKey()?b.playerId:null}
+
+const planKey=()=>`draft_plan_${S?S.league:""}_${me}`;
+let PLAN=[];
+function loadPlan(){PLAN=[];if(!me||DEMO&&!S)return;try{PLAN=JSON.parse(localStorage.getItem(planKey())||"[]")}catch(e){}}
+function savePlan(){try{localStorage.setItem(planKey(),JSON.stringify(PLAN))}catch(e){}if(!DEMO&&me&&S&&S.status!=="setup")act({action:"queue",teamId:me,list:PLAN.map(x=>x.id)})}
+function rows(){
+  const mine=S.picks.filter(p=>p.teamId===me),out=SL.map(k=>({slot:k,pick:null,plan:null})),tk=takenMap();
+  mine.forEach(p=>{const r=out.find(r=>r.slot===p.slot&&!r.pick);if(r)r.pick=p});
+  PLAN=PLAN.filter(x=>tk[x.id]!==me);
+  PLAN.forEach(x=>{const r=out.find(r=>r.slot===x.slot&&!r.pick&&!r.plan);if(r)r.plan=x});
+  return out;
+}
+function freeSlotsFor(p){const used={};rows().forEach(r=>{if(r.pick||r.plan)used[r.slot]=(used[r.slot]||0)+1});return DraftCore.eligSlots(p).filter(k=>(used[k]||0)<S.slots[k])}
+function addPlan(p,slot){PLAN=PLAN.filter(x=>x.id!==p.id);PLAN.push({id:p.id,slot});savePlan();render()}
+function removePlan(id){PLAN=PLAN.filter(x=>x.id!==id);savePlan();render()}
+
 function update(s){
   const fresh=S&&s.results.length>S.results.length?s.results.slice(S.results.length):[];
-  S=s;lastPicks=s.picks.length;
+  const first=!S;S=s;
   if(me&&!S.teams.some(t=>t.id===me))me=null;
+  if(first)loadPlan();
   if(s.version===lastVersion)return; lastVersion=s.version;
-  if(s.status==="drafting"&&s.round===1&&s.sub===1&&!s.results.length&&!shownOrder){shownOrder=true;showStart()}
+  if(s.status==="drafting"&&s.round===1&&s.sub===1&&!s.results.length&&!shownStart&&!first){shownStart=true;showStart()}
   if(fresh.length)showResults(fresh);
   if(DEMO&&s.status==="done"&&!demoDone){demoDone=true;setTimeout(demoEnd,2500)}
   render();
 }
 function showStart(){
   modal(`<h3>ドラフト開始</h3><p>各巡で、全チームが<b>同時に</b>1人ずつ入札します。</p>
-  <ul class="muted" style="padding-left:18px;margin:6px 0 12px"><li>全員が入札するか、持ち時間が切れると開票</li><li>同じ選手に入札が重なったら抽選。外れたチームだけで再入札</li><li>開票まで、ほかのチームの入札先は見えない</li><li>時間切れのときは☆の上から、なければ昨季ptが高い選手に自動で入札</li></ul>
+  <ul class="muted" style="padding-left:18px;margin:6px 0 12px"><li>持ち時間はない。全員の入札がそろったら、幹事が「指名オープン」で開票する</li><li>同じ選手に入札が重なったら抽選。外れたチームだけで再入札</li><li>開票まで、ほかのチームの入札先は見えない</li><li>昨季ptの合計が上限（${f1(S.cap)}）を超える入札はできない</li></ul>
   <button class="btn pri" onclick="modal('')">はじめる</button>`);
 }
 function showResults(list){
   const nm=id=>esc(teamName(id))+(id===me?"（あなた）":"");
   modal(list.map(e=>`<h3>第${e.round}巡${e.sub>1?`・再入札${e.sub-1}回目`:""}の開票</h3><ul style="padding:0;margin:0 0 12px">${e.items.map(it=>{const p=BYID[it.playerId];
-    return `<li style="list-style:none;padding:6px 0;border-bottom:1px dashed var(--line)">${logo(p.teamId,"sm")}<b>${esc(pname(p))}</b>
+    return `<li style="list-style:none;padding:6px 0;border-bottom:1px dashed var(--line)">${logo(p.teamId,"sm")}<b>${esc(pname(p))}</b> <span class="muted">${f1(p.ref)}pt</span>
     ${it.teams.length>1?`<div class="muted">🎲 抽選（${it.teams.map(nm).join("・")}）→ <b style="color:var(--red)">${nm(it.winner)}</b> が獲得</div>`:`<div class="muted">${nm(it.winner)} が単独で獲得${it.auto.length?"（自動入札）":""}</div>`}</li>`}).join("")}</ul>`).join("")+
   (S.status==="drafting"&&S.sub>1?`<p class="muted">外れた ${S.pending.map(nm).join("・")} は再入札します。</p>`:"")+`<button class="btn pri" onclick="modal('')">閉じる</button>`);
 }
@@ -254,63 +284,66 @@ function render(){
   $("league").textContent=S.league+" ドラフト";
   $("status").textContent={setup:"準備中",ready:"開始待ち",drafting:"入札中",paused:"一時停止",done:"終了"}[S.status];if(DEMO)$("status").textContent="デモ・"+$("status").textContent;
   $("meBtn").textContent=me?teamName(me):"観戦中";
-  renderSeg();renderPlayers();renderTeam();renderBoard();renderHero();
+  renderSeg();renderPlayers();renderPlan();renderBoard();renderHero();
 }
 function renderHero(){
   const no=S.picks.length,n=S.teams.length,tot=n?DraftCore.totalPicks(S):0;
   $("prog").style.width=tot?(no/tot*100)+"%":"0";
-  $("hero").classList.remove("mine");
-  if(S.status==="setup"||S.status==="ready"){$("pickInfo").textContent="";$("turnName").textContent=S.status==="ready"?`${n}チームで開始待ち`:"幹事が設定中";$("nextInfo").textContent="";return}
+  $("hero").classList.remove("mine");$("timer").innerHTML="";
+  if(S.status==="setup"||S.status==="ready"){$("pickInfo").textContent="";$("turnName").textContent=S.status==="ready"?`${n}チームで開始待ち`:"幹事が設定中";$("nextInfo").textContent=`総合ポイント上限：${f1(S.cap)}`;return}
   if(S.status==="done"){$("pickInfo").textContent="全"+tot+"人の指名";$("turnName").textContent="ドラフト終了";$("nextInfo").textContent="";return}
   $("pickInfo").textContent=`第${S.round}巡${S.sub>1?`・再入札${S.sub-1}回目`:""}`;
-  const mine=me&&S.pending.includes(me),b=myBid();
-  if(mine&&!S.bids[me]){$("turnName").textContent="入札してください";$("hero").classList.add("mine")}
-  else if(mine){$("turnName").textContent=b?`入札済み：${pname(BYID[b])}`:"入札済み";}
+  const mine=me&&S.pending.includes(me),b=myBid(),all=S.pending.every(t=>S.bids[t]);
+  if(all)$("turnName").textContent=isAdminHere()?"全員の入札がそろいました":"全員の入札がそろいました。幹事の開票を待っています";
+  else if(mine&&!S.bids[me]){$("turnName").textContent="入札してください";$("hero").classList.add("mine")}
+  else if(mine)$("turnName").textContent=b?`入札済み：${pname(BYID[b])}`:"入札済み";
   else $("turnName").textContent=S.sub>1?"外れたチームの再入札を待っています":"入札中";
-  $("nextInfo").textContent=`入札 ${S.pending.filter(t=>S.bids[t]).length}/${S.pending.length}チーム：`+S.pending.map(t=>teamName(t)+(S.bids[t]?"✓":"…")).join("　")+(mine&&S.bids[me]?"（開票まで入札先を変えられる）":"");
-}
-function tick(){
-  if(!S)return;
-  const el=$("timer");
-  if(S.status==="paused"){el.textContent="停止中";el.classList.remove("low");return}
-  if(S.status!=="drafting"||!S.deadline){el.textContent="";return}
-  const left=Math.ceil((S.deadline-(Date.now()+offset))/1000);
-  el.textContent=Math.max(0,left)+"秒";el.classList.toggle("low",left<=10);
-  const k=bidKey();
-  if(left<=0&&autoSent!==k){autoSent=k;const r=S.round,sb=S.sub;setTimeout(()=>{if(S.round===r&&S.sub===sb)act({action:"resolve",round:r,sub:sb})},Math.random()*800)}
+  $("nextInfo").textContent=`入札 ${S.pending.filter(t=>S.bids[t]).length}/${S.pending.length}チーム：`+S.pending.map(t=>teamName(t)+(S.bids[t]?"✓":"…")).join("　")+(mine&&S.bids[me]&&!all?"（開票まで変更できる）":"");
+  if(all&&isAdminHere())$("timer").innerHTML=`<button class="btn" id="openBtn" style="background:var(--red)!important;border-color:var(--red)!important;color:#fff!important;font-size:18px;padding:10px 18px">指名オープン</button>`;
 }
 function renderSeg(){
   $("catSeg").innerHTML=["ALL","C","1B","2B","3B","SS","OF","SP","RP"].map(k=>`<button data-c="${k}" class="${k===cat?"on":""}">${k==="ALL"?"全員":SN[k]}</button>`).join("");
 }
-function need(){if(!me)return null;return DraftCore.counts(S,me)}
-const posTxt=p=>p.cat==="B"?((p.elig&&p.elig.length?p.elig.join("/"):"DH")):"";
-const fits=(p,k)=>k==="ALL"||(p.cat==="B"?(p.elig||[]).includes(k):p.cat===k);
+function capInfo(p,slot){return DraftCore.capCheck(S,me,p,slot,BYID,POOL)}
 function renderPlayers(){
   const q=$("q").value.trim().toLowerCase(),jp=$("jp").checked,hide=$("hide").checked,tk=takenMap();
-  const canBid=S.status==="drafting"&&me&&S.pending.includes(me),qset=new Set((S.queues[me]||[])),b=myBid();
+  const canBid=S.status==="drafting"&&me&&S.pending.includes(me),b=myBid(),inPlan=new Set(PLAN.map(x=>x.id));
   const xs=POOL.filter(p=>fits(p,cat)&&(!jp||p.jp)&&(!hide||!tk[p.id])&&(!q||(p.name+p.team+(p.jp||"")+(p.kana||"")+(p.teamJa||"")).toLowerCase().includes(q))).slice(0,250);
-  $("ptbl").innerHTML=`<tr><th></th><th>選手</th><th>区分</th><th class="n">昨季pt</th><th></th></tr>`+xs.map(p=>{
-    const full=me&&!DraftCore.openSlots(S,me,p).length,gone=tk[p.id];
-    return `<tr class="${gone?"gone":""}"><td>${me&&!gone?`<button class="star ${qset.has(p.id)?"on":""}" data-star="${p.id}">${qset.has(p.id)?"★":"☆"}</button>`:""}</td>
-    <td class="nm">${logo(p.teamId)}${esc(pname(p))}<small>${esc(p.teamJa||p.team)}・${esc(p.name)}</small></td>
-    <td><span class="cat ${p.cat}">${CN[p.cat]}</span>${esc(posTxt(p))}</td><td class="n">${f1(p.ref)}</td>
-    <td>${gone?`<span class="muted">${esc(teamName(gone))}</span>`:canBid?(b===p.id?`<span class="cat SP">入札中</span>`:`<button class="btn pri" data-pick="${p.id}" ${full?"disabled":""}>${b?"変更":"入札"}</button>`):""}</td></tr>`}).join("");
+  $("ptbl").innerHTML=`<tr><th>選手</th><th>区分</th><th class="n">昨季pt</th><th></th></tr>`+xs.map(p=>{
+    const gone=tk[p.id],open=me?DraftCore.openSlots(S,me,p):[];
+    let act="";
+    if(gone)act=`<span class="cat ${gone===me?"SP":"B"}" style="white-space:nowrap">${esc(teamName(gone))}が指名</span>`;
+    else if(me){
+      const plus=inPlan.has(p.id)?`<span class="muted">仮置き中</span>`:(freeSlotsFor(p).length?`<button class="btn" data-add="${p.id}" title="指名一覧に仮置き">＋</button>`:"");
+      const bid=canBid?(b===p.id?`<span class="cat SP">入札中</span>`:`<button class="btn pri" data-pick="${p.id}" ${open.length?"":"disabled"}>${b?"変更":"入札"}</button>`):"";
+      act=`<span style="display:inline-flex;gap:4px;align-items:center">${plus}${bid}</span>`;
+    }
+    return `<tr class="${gone?"gone":""}"><td class="nm">${logo(p.teamId)}${esc(pname(p))}<small>${esc(p.teamJa||p.team)}・${esc(p.name)}</small></td>
+    <td><span class="cat ${p.cat}">${CN[p.cat]}</span>${esc(posTxt(p))}</td><td class="n">${f1(p.ref)}</td><td style="text-align:right">${act}</td></tr>`}).join("");
 }
-function renderTeam(){
-  const c=need();
-  $("myTitle").textContent=me?teamName(me)+"（あなた）":"自分のチーム（未選択）";
-  $("slots").innerHTML=SO.map(k=>{const n=c?c[k]:0,f=n>=S.slots[k];return `<div style="${f?"opacity:.45":""}">${SN[k]}<b>${n}/${S.slots[k]}</b></div>`}).join("");
-  const mine=S.picks.filter(p=>p.teamId===me).sort((a,b)=>SO.indexOf(a.slot)-SO.indexOf(b.slot));
-  $("roster").innerHTML=mine.length?mine.map(p=>{const pl=BYID[p.playerId];return `<li><span class="cat ${pl.cat}">${SN[p.slot]}</span>${logo(pl.teamId,"sm")}${esc(pname(pl))}${p.lottery?" 🎲":""}<span class="muted" style="margin-left:auto">${p.round}巡</span></li>`}).join(""):`<li class="muted">まだ指名していません</li>`;
-  const tk=takenMap(),ql=(S.queues[me]||[]);
-  $("queue").innerHTML=!me?`<li class="muted">チームを選ぶと使えます</li>`:ql.length?ql.map((id,i)=>{const pl=BYID[id];return `<li style="${tk[id]?"opacity:.4":""}">${i+1}. <span class="cat ${pl.cat}">${CN[pl.cat]}</span>${esc(pname(pl))}
-    <span style="margin-left:auto"><button class="star" data-up="${i}" title="上へ">▲</button><button class="star" data-star="${id}" title="外す">✕</button></span></li>`}).join(""):`<li class="muted">選手一覧の☆で追加</li>`;
+function renderPlan(){
+  $("myTitle").textContent=me?`${teamName(me)}（あなた）の指名一覧`:"自分の指名一覧（チーム未選択）";
+  if(!me){$("plan").innerHTML="";$("capbox").innerHTML=`<p class="muted">右上のボタンから自分のチームを選ぶと使える。</p>`;return}
+  const tk=takenMap(),rs=rows(),canBid=S.status==="drafting"&&S.pending.includes(me),b=myBid();
+  const fixed=rs.reduce((a,r)=>a+(r.pick?BYID[r.pick.playerId].ref:0),0);
+  const planned=rs.reduce((a,r)=>a+(r.plan&&!tk[r.plan.id]?BYID[r.plan.id].ref:0),0);
+  const sum=fixed+planned,over=sum>S.cap;
+  $("capbox").innerHTML=`<div class="capnum"><div><span class="muted">確定</span><b>${f1(fixed)}</b></div><div><span class="muted">仮置き込み</span><b style="${over?"color:var(--red)":""}">${f1(sum)}</b></div><div><span class="muted">上限</span><b>${f1(S.cap)}</b></div><div><span class="muted">残り</span><b style="${over?"color:var(--red)":""}">${f1(S.cap-sum)}</b></div></div>
+  <div class="capbar"><div style="width:${Math.min(100,fixed/S.cap*100)}%;background:var(--navy)"></div><div style="width:${Math.max(0,Math.min(100-fixed/S.cap*100,planned/S.cap*100))}%;background:${over?"var(--red)":"#8fa6c8"}"></div></div>
+  ${over?`<p style="color:var(--red);font-size:12px;margin:4px 0">仮置き込みで上限を ${f1(sum-S.cap)} 超えている</p>`:""}`;
+  $("plan").innerHTML=rs.map(r=>{
+    if(r.pick){const p=BYID[r.pick.playerId];return `<tr class="fixed"><td><span class="cat ${p.cat}">${SN[r.slot]}</span></td><td>${logo(p.teamId,"sm")}${esc(pname(p))} 🔒${r.pick.lottery?"🎲":""}</td><td class="n">${f1(p.ref)}</td><td></td></tr>`}
+    if(r.plan){const p=BYID[r.plan.id],g=tk[r.plan.id];
+      if(g)return `<tr class="lost"><td><span class="cat ${p.cat}">${SN[r.slot]}</span></td><td><s>${esc(pname(p))}</s><div class="lostnote">${esc(teamName(g))}が指名</div></td><td class="n"><s>${f1(p.ref)}</s></td><td><button class="star" data-del="${p.id}" title="外す">✕</button></td></tr>`;
+      const bidBtn=canBid?(b===p.id?`<span class="cat SP">入札中</span>`:`<button class="btn pri" data-pick="${p.id}" data-slot0="${r.slot}">入札</button>`):"";
+      return `<tr><td><span class="cat ${p.cat}" style="opacity:.75">${SN[r.slot]}</span></td><td>${logo(p.teamId,"sm")}${esc(pname(p))} <span class="muted">仮</span></td><td class="n">${f1(p.ref)}</td><td style="white-space:nowrap">${bidBtn}<button class="star" data-del="${p.id}" title="外す">✕</button></td></tr>`}
+    return `<tr class="empty"><td><span class="cat" style="background:var(--line);color:var(--sub)">${SN[r.slot]}</span></td><td class="muted">—</td><td></td><td></td></tr>`}).join("");
   $("feed").innerHTML=S.results.slice(-8).reverse().map(e=>`<li style="display:block"><span class="muted">第${e.round}巡${e.sub>1?"再"+(e.sub-1):""}</span> ${e.items.map(it=>`${esc(teamName(it.winner))}：${esc(pname(BYID[it.playerId]))}${it.teams.length>1?`🎲(${it.teams.length}球団)`:""}`).join("、")}</li>`).join("")||`<li class="muted">まだ開票はありません</li>`;
 }
 function renderBoard(){
   if(S.status==="setup"||S.status==="ready"){$("board").innerHTML=`<p class="muted">ドラフト開始後に表示される。</p>`;return}
   const R=DraftCore.rounds(S),by={};S.picks.forEach(p=>by[p.teamId+"-"+p.round]=p);
-  let h=`<table><tr><th>巡</th>${S.teams.map(t=>`<th class="${t.id===me?"me":""}">${esc(t.name)}</th>`).join("")}</tr>`;
+  let h=`<table><tr><th>巡</th>${S.teams.map(t=>`<th class="${t.id===me?"me":""}">${esc(t.name)}<div style="font-size:11px;opacity:.8">${f1(DraftCore.teamTotal(S,t.id,BYID))}pt</div></th>`).join("")}</tr>`;
   for(let r=1;r<=R;r++){
     h+=`<tr><th>${r}</th>`;
     for(const t of S.teams){
@@ -319,7 +352,7 @@ function renderBoard(){
     }
     h+="</tr>";
   }
-  $("board").innerHTML=h+"</table><p class='muted'>🎲は抽選で獲得した選手。</p>";
+  $("board").innerHTML=h+"</table><p class='muted'>🎲は抽選で獲得した選手。チーム名の下は昨季ptの合計。</p>";
 }
 function chooseTeam(){
   if(DEMO){demoIntro();return}
@@ -328,16 +361,15 @@ function chooseTeam(){
   <button class="btn" data-me="">観戦する</button> <button class="btn" onclick="adminPanel()">幹事メニュー</button> <a class="btn" href="?demo=1" style="text-decoration:none">1人でデモを試す</a> <button class="btn" onclick="modal('')">閉じる</button>`);
 }
 function demoIntro(){
-  modal(`<h3>デモモード</h3><p>あなたは <b>HG</b> チームです。OB・ED・KWの3チームは自動で指名します。</p>
-  <ul class="muted" style="padding-left:18px;margin:6px 0 12px"><li>各巡で4チームが同時に入札。重なったら抽選し、外れたチームだけ再入札</li><li>「入札」を押して1人選ぶ。持ち時間は45秒</li><li>☆を付けた選手は、時間切れのとき上から自動で指名される</li><li>デモの指名は保存されず、本番のドラフトには影響しない</li></ul>
+  modal(`<h3>デモモード</h3><p>あなたは <b>HG</b> チームで、幹事も兼ねます。OB・ED・KWの3チームは自動で入札します。</p>
+  <ul class="muted" style="padding-left:18px;margin:6px 0 12px"><li>各巡で4チームが同時に入札。重なったら抽選し、外れたチームだけ再入札</li><li>持ち時間はない。全員の入札がそろったら「指名オープン」で開票</li><li>右の「指名一覧」に「＋」で選手を仮置きして、総合ポイントを確かめられる</li><li>昨季ptの合計の上限は ${f1(S.cap)}</li><li>デモの指名は保存されず、本番のドラフトには影響しない</li></ul>
   <div class="ctrl"><button class="btn pri" data-demo="start">ドラフト開始</button><a class="btn" href="./" style="text-decoration:none">本番の画面に戻る</a></div>`);
 }
 function demoEnd(){
   const mine=S.picks.filter(p=>p.teamId===me).sort((a,b)=>SO.indexOf(a.slot)-SO.indexOf(b.slot));
-  const sum=mine.reduce((a,p)=>a+BYID[p.playerId].ref,0);
-  const rank=1+S.teams.filter(t=>S.picks.filter(p=>p.teamId===t.id).reduce((a,p)=>a+BYID[p.playerId].ref,0)>sum).length;
-  modal(`<h3>デモのドラフト終了</h3><p>あなたのチームの昨季ptの合計は <b>${f1(sum)}</b>（4チーム中${rank}位）でした。</p>
-  <ul class="list" style="padding:0;margin:0 0 12px">${mine.map(p=>`<li style="list-style:none;padding:3px 0"><span class="cat ${BYID[p.playerId].cat}">${SN[p.slot]}</span>${logo(BYID[p.playerId].teamId,"sm")}${esc(pname(BYID[p.playerId]))} <span class="muted">${p.round}巡</span></li>`).join("")}</ul>
+  const sum=DraftCore.teamTotal(S,me,BYID);
+  modal(`<h3>デモのドラフト終了</h3><p>あなたのチームの昨季ptの合計は <b>${f1(sum)}</b>（上限 ${f1(S.cap)}）でした。</p>
+  <ul style="padding:0;margin:0 0 12px">${mine.map(p=>`<li style="list-style:none;padding:3px 0"><span class="cat ${BYID[p.playerId].cat}">${SN[p.slot]}</span>${logo(BYID[p.playerId].teamId,"sm")}${esc(pname(BYID[p.playerId]))} <span class="muted">${p.round}巡 ${f1(BYID[p.playerId].ref)}pt</span></li>`).join("")}</ul>
   <div class="ctrl"><button class="btn pri" data-demo="restart">もう一度</button><button class="btn" onclick="modal('')">ボードを見る</button></div>`);
 }
 const cpuPlan={};
@@ -347,50 +379,58 @@ function cpu(){
   for(const t of S.pending){
     if(t===me||LS.bids[t])continue;
     const id=t+k;
-    if(!cpuPlan[id]){cpuPlan[id]=Date.now()+1000+Math.random()*3000;continue}
+    if(!cpuPlan[id]){cpuPlan[id]=Date.now()+800+Math.random()*2500;continue}
     if(Date.now()<cpuPlan[id]||busy)continue;
-    const tk=takenMap(),c=POOL.filter(p=>!tk[p.id]&&DraftCore.openSlots(S,t,p).length).slice(0,4);
-    const p=c[Math.floor(Math.random()*c.length)];
+    const tk=takenMap(),c=POOL.filter(p=>{if(tk[p.id])return false;const o=DraftCore.openSlots(S,t,p);return o.length&&DraftCore.capCheck(S,t,p,o[0],BYID,POOL).ok}).slice(0,4);
+    const p=c[Math.floor(Math.random()*c.length)]||POOL.filter(p=>!tk[p.id]&&DraftCore.openSlots(S,t,p).length).pop();
     if(p)act({action:"bid",teamId:t,playerId:p.id,round:S.round,sub:S.sub});
     return;
   }
 }
 function adminPanel(){
   if(DEMO){toast("デモモードでは幹事メニューは使えません");return}
-  const k=sessionStorage.getItem("draft_key")||"";
+  const k=adminKey();
   modal(`<div class="admin"><h3>幹事メニュー</h3>
   <label>幹事キー${S.hasKey?"":"（最初の設定時に決める）"}</label><input type="password" id="akey" value="${esc(k)}">
   <label>リーグ名</label><input type="text" id="aleague" value="${esc(S.league)}" style="width:100%">
   <label>チーム名（1行に1チーム、2〜8チーム）</label><textarea id="ateams">${esc(S.teams.map(t=>t.name).join("\n"))}</textarea>
-  <label>1人の持ち時間（秒）</label><input type="number" id="asec" value="${S.seconds}" min="10" max="600">
+  <label>総合ポイント上限（1チームの昨季ptの合計）</label><input type="number" id="acap" value="${S.cap}" min="1000" max="50000" step="100">
   <div class="ctrl" style="margin-top:12px">
    <button class="btn" data-a="setup">設定を保存</button>
    <button class="btn pri" data-a="start">ドラフト開始</button>
-   <button class="btn" data-a="pause">一時停止</button><button class="btn" data-a="resume">再開</button>
-   <button class="btn" data-a="undo">直前の指名を取り消す</button>
+   <button class="btn" data-a="force">未入札は自動入札して開票</button>
+   <button class="btn" data-a="undo">直前の開票を取り消す</button>
    <button class="btn warn" data-a="reset">全部リセット</button>
-  </div><button class="btn" onclick="modal('')">閉じる</button></div>`);
+  </div><p class="muted">幹事キーを入れると、この端末に「指名オープン」ボタンが表示される。</p><button class="btn" onclick="modal('')">閉じる</button></div>`);
 }
 document.addEventListener("click",async e=>{
   const t=e.target.closest("button");if(!t)return;
+  if(t.id==="openBtn"){await act({action:"resolve",key:adminKey(),round:S.round,sub:S.sub});return}
   if(t.dataset.c){cat=t.dataset.c;renderSeg();renderPlayers()}
-  else if(t.dataset.demo){if(t.dataset.demo==="restart"){location.reload();return}modal("");shownOrder=false;await act({action:"start"})}
-  else if(t.dataset.me!==undefined){if(DEMO){toast("デモではHGチーム固定です");return}me=t.dataset.me||null;try{me?localStorage.setItem("draft_me",me):localStorage.removeItem("draft_me")}catch(e){}modal("");render()}
-  else if(t.dataset.pick){const p=BYID[t.dataset.pick],open=DraftCore.openSlots(S,me,p);
+  else if(t.dataset.demo){if(t.dataset.demo==="restart"){location.reload();return}modal("");shownStart=false;await act({action:"start"})}
+  else if(t.dataset.me!==undefined){if(DEMO)return;me=t.dataset.me||null;try{me?localStorage.setItem("draft_me",me):localStorage.removeItem("draft_me")}catch(e){}loadPlan();modal("");render()}
+  else if(t.dataset.add){const p=BYID[t.dataset.add],fr=freeSlotsFor(p);
+    if(fr.length===1){addPlan(p,fr[0]);return}
+    modal(`<h3>${esc(pname(p))} を仮置き</h3><p class="muted">置く枠を選んでください</p><div class="ctrl">${fr.map(k=>`<button class="btn pri" data-addslot="${k}" data-pid="${p.id}">${SN[k]}</button>`).join("")}<button class="btn" onclick="modal('')">やめる</button></div>`)}
+  else if(t.dataset.addslot){modal("");addPlan(BYID[t.dataset.pid],t.dataset.addslot)}
+  else if(t.dataset.del){removePlan(t.dataset.del)}
+  else if(t.dataset.pick){const p=BYID[t.dataset.pick];let open=DraftCore.openSlots(S,me,p);
+    if(t.dataset.slot0&&open.includes(t.dataset.slot0))open=[t.dataset.slot0].concat(open.filter(k=>k!==t.dataset.slot0));
+    const ci=capInfo(p,open[0]);
     modal(`<h3>${esc(pname(p))} に入札しますか？</h3><p>${logo(p.teamId)}<span class="cat ${p.cat}">${CN[p.cat]}</span>${esc(posTxt(p))} ${esc(p.teamJa||p.team)}・昨季 ${f1(p.ref)}pt</p>
+    <p class="muted">獲得すると確定の合計は ${f1(ci.total)} → <b style="${ci.ok?"":"color:var(--red)"}">${f1(ci.after)}</b>（上限 ${f1(S.cap)}${ci.ok?"":"。残りの枠を埋める分が足りなくなるため入札できない"}）</p>
     ${open.length>1?`<p class="muted">入れる枠を選んでください</p>`:`<p class="muted">${SN[open[0]]}の枠に入ります</p>`}
-    <div class="ctrl">${open.map((k,i)=>`<button class="btn ${i===0?"pri":""}" data-slot="${k}">${open.length>1?SN[k]+"で入札":"入札する"}</button>`).join("")}<button class="btn" onclick="modal('')">やめる</button></div>`);
+    <div class="ctrl">${open.map((k,i)=>`<button class="btn ${i===0?"pri":""}" data-slot="${k}" ${ci.ok?"":"disabled"}>${open.length>1?SN[k]+"で入札":"入札する"}</button>`).join("")}<button class="btn" onclick="modal('')">やめる</button></div>`);
     document.querySelectorAll("[data-slot]").forEach(b=>b.onclick=async()=>{modal("");MYBID[me]={key:bidKey(),playerId:p.id};try{localStorage.setItem("draft_mybid",JSON.stringify(MYBID))}catch(e){}
       await act({action:"bid",teamId:me,playerId:p.id,slot:b.dataset.slot,round:S.round,sub:S.sub});render()})}
-  else if(t.dataset.star){const l=(S.queues[me]||[]).slice(),i=l.indexOf(t.dataset.star);i>=0?l.splice(i,1):l.push(t.dataset.star);S.queues[me]=l;renderPlayers();renderTeam();act({action:"queue",teamId:me,list:l})}
-  else if(t.dataset.up){const l=(S.queues[me]||[]).slice(),i=+t.dataset.up;if(i>0){[l[i-1],l[i]]=[l[i],l[i-1]];S.queues[me]=l;renderTeam();act({action:"queue",teamId:me,list:l})}}
   else if(t.dataset.a){
     const key=$("akey").value;try{sessionStorage.setItem("draft_key",key)}catch(e){}
     const a={action:t.dataset.a,key};
-    if(a.action==="setup")Object.assign(a,{league:$("aleague").value,teams:$("ateams").value.split("\n"),seconds:+$("asec").value,newKey:key});
+    if(a.action==="setup")Object.assign(a,{league:$("aleague").value,teams:$("ateams").value.split("\n"),cap:+$("acap").value,newKey:key});
+    if(a.action==="force"){if(!confirm("まだ入札していないチームは、自動で選手を決めて開票します。よろしいですか？"))return;Object.assign(a,{action:"resolve",force:true,round:S.round,sub:S.sub})}
     if(a.action==="reset"&&!confirm("指名をすべて消して最初からやり直します。よろしいですか？"))return;
-    const j=await act(a);if(j&&!j.error){toast("実行しました");if(a.action==="start")shownOrder=false}
-    if(j&&!j.error&&a.action!=="start")adminPanel()}
+    const j=await act(a);if(j&&!j.error){toast("実行しました");if(a.action==="start")shownStart=false}
+    if(j&&!j.error&&a.action!=="start"&&a.action!=="resolve")adminPanel()}
   else if(t.dataset.t){[...$("tabs").children].forEach(b=>b.classList.toggle("on",b===t));document.querySelectorAll("[data-pane]").forEach(p=>p.classList.toggle("show",p.dataset.pane===t.dataset.t))}
 });
 $("meBtn").onclick=chooseTeam;
@@ -399,14 +439,12 @@ document.querySelector('[data-pane="players"]').classList.add("show");
 
 (async()=>{
   POOL=await (await fetch("players.json")).json();BYID=Object.fromEntries(POOL.map(p=>[p.id,p]));
-  if(DEMO){LS=DraftCore.newState();await api({action:"setup",league:"デモ",teams:["OB","ED","KW","HG"],seconds:45});demoIntro();
-    setInterval(cpu,400);setInterval(tick,250);return}
-  if(!window.API_URL){update(DraftCore.publicState(DraftCore.newState()));$("status").textContent="準備中";$("turnName").textContent="ドラフトは準備中";$("pickInfo").textContent="PREVIEW";$("nextInfo").textContent="幹事がスプレッドシート版を設置すると、仲間と同時に指名できるようになる。今は選手一覧だけ見られる。";return}
+  if(DEMO){LS=DraftCore.newState();await api({action:"setup",league:"デモ",teams:["OB","ED","KW","HG"],cap:6000});loadPlan();demoIntro();setInterval(cpu,400);return}
+  if(!window.API_URL){update(DraftCore.publicState(DraftCore.newState()));$("status").textContent="準備中";$("turnName").textContent="ドラフトは準備中";$("pickInfo").textContent="PREVIEW";$("nextInfo").textContent="";return}
   await api().catch(()=>toast("サーバーにつながりません"));
   if(S&&!me&&S.teams.length)chooseTeam();
-  if(S&&S.status==="drafting")shownOrder=true;
+  if(S&&S.status==="drafting")shownStart=true;
   setInterval(()=>{if(!busy)api().catch(()=>{})},2000);
-  setInterval(tick,250);
 })();
 </script>
 </body>
