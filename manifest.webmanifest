@@ -1,6 +1,6 @@
 {
-  "name": "クジドラ｜仲間内ファンタジーベースボール",
-  "short_name": "クジドラ",
+  "name": "SEAM｜仲間内ファンタジーベースボール",
+  "short_name": "SEAM",
   "description": "一斉入札と抽選で選手を取り合う、仲間内のMLBファンタジーベースボール",
   "start_url": "./season/",
   "scope": "./",
