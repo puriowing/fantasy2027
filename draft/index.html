@@ -258,6 +258,7 @@ function addPlan(p,slot){PLAN=PLAN.filter(x=>x.id!==p.id);PLAN.push({id:p.id,slo
 function removePlan(id){PLAN=PLAN.filter(x=>x.id!==id);savePlan();render()}
 
 function update(s){
+  const d0=DraftCore.newState();for(const k in d0)if(s[k]===undefined)s[k]=d0[k];
   const fresh=S&&s.results.length>S.results.length?s.results.slice(S.results.length):[];
   const first=!S;S=s;
   if(me&&!S.teams.some(t=>t.id===me))me=null;
