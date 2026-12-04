@@ -7,7 +7,7 @@ var DraftCore = (function () {
   function newState() {
     return { version: 0, status: "setup", league: "ファンタジーリーグ", teams: [], seconds: 60, slots: SLOTS,
       picks: [], queues: {}, deadline: null, remaining: null, adminKey: "",
-      round: 0, sub: 0, pending: [], bids: {}, results: [], cap: 6000 };
+      round: 0, sub: 0, pending: [], bids: {}, results: [], cap: 6000, draw: [] };
   }
   function rounds(s) { var n = 0; for (var k in s.slots) n += s.slots[k]; return n; }
   function totalPicks(s) { return s.teams.length * rounds(s); }
@@ -92,20 +92,41 @@ var DraftCore = (function () {
       if (!groups[b.playerId]) { groups[b.playerId] = []; order.push(b.playerId); }
       groups[b.playerId].push(tm);
     });
-    var entry = { round: s.round, sub: s.sub, items: [] }, losers = [];
+    var entry = { round: s.round, sub: s.sub, items: [] };
+    s.draw = [];
     order.forEach(function (pid) {
-      var tms = groups[pid], win = tms.length > 1 ? tms[Math.floor(rnd() * tms.length)] : tms[0];
-      var b = s.bids[win];
-      s.picks.push({ no: s.picks.length, round: s.round, sub: s.sub, teamId: win, playerId: pid, slot: b.slot,
-        auto: !!b.auto, lottery: tms.length > 1, at: now });
-      entry.items.push({ playerId: pid, teams: tms, winner: win,
-        auto: tms.filter(function (t) { return s.bids[t].auto; }) });
-      tms.forEach(function (t) { if (t !== win) losers.push(t); });
+      var tms = groups[pid], auto = tms.filter(function (t) { return s.bids[t].auto; });
+      if (tms.length > 1) {
+        var slots = {}; tms.forEach(function (t) { slots[t] = s.bids[t].slot; });
+        entry.items.push({ playerId: pid, teams: tms, winner: null, auto: auto });
+        s.draw.push({ playerId: pid, teams: tms, slots: slots, auto: auto });
+        return;
+      }
+      var b = s.bids[tms[0]];
+      s.picks.push({ no: s.picks.length, round: s.round, sub: s.sub, teamId: tms[0], playerId: pid, slot: b.slot,
+        auto: !!b.auto, lottery: false, at: now });
+      entry.items.push({ playerId: pid, teams: tms, winner: tms[0], auto: auto });
     });
     s.results.push(entry);
     s.bids = {};
+    if (!s.draw.length) advance(s);
+  }
+  function drawOne(s, pid, now, rnd) {
+    var i = -1; s.draw.forEach(function (d, k) { if (d.playerId === pid) i = k; });
+    if (i < 0) return "抽選する選手が見つかりません";
+    var d = s.draw.splice(i, 1)[0], win = d.teams[Math.floor(rnd() * d.teams.length)];
+    s.picks.push({ no: s.picks.length, round: s.round, sub: s.sub, teamId: win, playerId: pid, slot: d.slots[win],
+      auto: d.auto.indexOf(win) >= 0, lottery: true, at: now });
+    var e = s.results[s.results.length - 1];
+    e.items.forEach(function (it) { if (it.playerId === pid) it.winner = win; });
+    if (!s.draw.length) advance(s);
+    return null;
+  }
+  function advance(s) {
+    var e = s.results[s.results.length - 1], losers = [];
+    e.items.forEach(function (it) { it.teams.forEach(function (t) { if (t !== it.winner) losers.push(t); }); });
     if (losers.length) { s.sub++; s.pending = losers; }
-    else if (s.round >= rounds(s)) { s.status = "done"; s.pending = []; s.deadline = null; return; }
+    else if (s.round >= rounds(s)) { s.status = "done"; s.pending = []; s.deadline = null; }
     else { s.round++; s.sub = 1; s.pending = allTeams(s); }
   }
 
@@ -126,7 +147,7 @@ var DraftCore = (function () {
         if (a.cap) s.cap = Math.max(1000, Math.min(50000, Math.round(+a.cap)));
         if (a.league) s.league = String(a.league);
         if (a.newKey !== undefined) s.adminKey = String(a.newKey);
-        s.picks = []; s.queues = {}; s.results = []; s.bids = {}; s.pending = []; s.round = 0; s.sub = 0; s.status = "ready";
+        s.picks = []; s.queues = {}; s.results = []; s.bids = {}; s.draw = []; s.pending = []; s.round = 0; s.sub = 0; s.status = "ready";
         break;
       case "start":
         if (!isAdmin(s, a)) { err = "幹事キーが違います"; break; }
@@ -135,6 +156,7 @@ var DraftCore = (function () {
         break;
       case "bid":
         if (s.status !== "drafting") { err = "いまは入札できません"; break; }
+        if (s.draw.length) { err = "抽選が終わるまでお待ちください"; break; }
         if (a.round !== s.round || a.sub !== s.sub) { err = "入札の回が変わりました。画面を更新します"; break; }
         if (s.pending.indexOf(a.teamId) < 0) { err = "この回は入札の必要がありません"; break; }
         var p = pool[a.playerId];
@@ -152,9 +174,15 @@ var DraftCore = (function () {
       case "resolve":
         if (s.status !== "drafting") { err = "skip"; break; }
         if (a.round !== s.round || a.sub !== s.sub) { err = "skip"; break; }
+        if (s.draw.length) { err = "skip"; break; }
         if (!isAdmin(s, a)) { err = "指名オープンは幹事だけが行えます"; break; }
         if (!a.force && !s.pending.every(function (t) { return s.bids[t]; })) { err = "まだ入札していないチームがあります"; break; }
         resolve(s, now, pool, poolList, rnd);
+        break;
+      case "draw":
+        if (s.status !== "drafting" || !s.draw.length) { err = "skip"; break; }
+        if (!isAdmin(s, a)) { err = "抽選は幹事だけが行えます"; break; }
+        err = drawOne(s, a.playerId, now, rnd);
         break;
       case "queue":
         if (!s.teams.some(function (t) { return t.id === a.teamId; })) { err = "チームが見つかりません"; break; }
@@ -175,7 +203,7 @@ var DraftCore = (function () {
         var last = s.results.pop();
         if (!last) { err = "取り消す開票がありません"; break; }
         s.picks = s.picks.filter(function (p) { return !(p.round === last.round && p.sub === last.sub); });
-        s.round = last.round; s.sub = last.sub; s.bids = {};
+        s.round = last.round; s.sub = last.sub; s.bids = {}; s.draw = [];
         s.pending = [].concat.apply([], last.items.map(function (i) { return i.teams; }));
         if (s.status === "done") s.status = "drafting";
         break;
