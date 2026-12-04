@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C2C56"/><stop offset="1" stop-color="#041E42"/></linearGradient>
+    <clipPath id="round"><rect width="512" height="512" rx="112"/></clipPath>
+    <clipPath id="ball"><circle cx="232" cy="228" r="148"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="0" y="430" width="512" height="18" fill="#C8102E" clip-path="url(#round)"/>
+  <circle cx="232" cy="228" r="148" fill="#FFFFFF"/>
+  <g clip-path="url(#ball)" fill="none" stroke="#C8102E" stroke-width="10" stroke-linecap="round">
+    <path d="M128 112 C 176 170, 176 286, 128 344"/>
+    <path d="M336 112 C 288 170, 288 286, 336 344"/>
+    <g stroke-width="7">
+      <path d="M144 140 l22 -8 M155 166 l23 -4 M161 194 l24 -1 M163 222 l24 1 M162 250 l24 4 M157 278 l23 7 M147 306 l22 9"/>
+      <path d="M320 140 l-22 -8 M309 166 l-23 -4 M303 194 l-24 -1 M301 222 l-24 1 M302 250 l-24 4 M307 278 l-23 7 M317 306 l-22 9"/>
+    </g>
+  </g>
+  <g transform="rotate(-14 372 352)">
+    <rect x="290" y="282" width="164" height="132" rx="18" fill="#F5B700" stroke="#041E42" stroke-width="10"/>
+    <circle cx="290" cy="348" r="16" fill="#041E42"/>
+    <circle cx="454" cy="348" r="16" fill="#041E42"/>
+    <text x="372" y="384" text-anchor="middle" font-family="Hiragino Sans, Hiragino Kaku Gothic ProN, sans-serif" font-weight="900" font-size="96" fill="#041E42">当</text>
+  </g>
+</svg>
