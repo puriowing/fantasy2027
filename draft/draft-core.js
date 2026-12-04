@@ -28,8 +28,7 @@ var DraftCore = (function () {
   function taken(s) { var t = {}; s.picks.forEach(function (p) { t[p.playerId] = p.teamId; }); return t; }
   function autoChoice(s, teamId, pool, poolList) {
     var t = taken(s);
-    var feas = anyFeasible(s, teamId, pool, poolList), low = feas ? 0 : cheapestFit(s, teamId, poolList);
-    var fit = function (p) { var o = openSlots(s, teamId, p); return o.length && (feas ? capCheck(s, teamId, p, o[0], pool, poolList).ok : p.ref <= low + 0.01); };
+    var fit = function (p) { return openSlots(s, teamId, p).length > 0; };
     var q = (s.queues[teamId] || []).filter(function (id) { return pool[id] && !t[id] && fit(pool[id]); });
     if (q.length) return q[0];
     for (var i = 0; i < poolList.length; i++) {
@@ -55,7 +54,7 @@ var DraftCore = (function () {
       }
     });
     var total = teamTotal(s, teamId, pool), after = total + player.ref;
-    return { ok: after + reserve <= s.cap, total: total, after: after, reserve: reserve, cap: s.cap };
+    return { ok: true, total: total, after: after, reserve: reserve, cap: s.cap, taxBefore: luxuryTax(total, s.cap), taxAfter: luxuryTax(after, s.cap) };
   }
   function cheapestFit(s, teamId, poolList) {
     var t = taken(s), m = Infinity;
@@ -70,6 +69,12 @@ var DraftCore = (function () {
       if (o.length && capCheck(s, teamId, p, o[0], pool, poolList).ok) return true;
     }
     return false;
+  }
+  var TAX_TIERS = [[500, 0.3], [500, 0.5], [1e9, 0.7]];
+  function luxuryTax(total, base) {
+    var ex = Math.max(0, total - base), t = 0;
+    for (var i = 0; i < TAX_TIERS.length && ex > 0; i++) { var a = Math.min(ex, TAX_TIERS[i][0]); t += a * TAX_TIERS[i][1]; ex -= a; }
+    return Math.round(t * 10) / 10;
   }
   function isAdmin(s, a) { return !s.adminKey || a.key === s.adminKey; }
   function allTeams(s) { return s.teams.map(function (t) { return t.id; }); }
@@ -138,8 +143,6 @@ var DraftCore = (function () {
         var open = openSlots(s, a.teamId, p);
         if (!open.length) { err = "この選手を入れられる枠が空いていません"; break; }
         var slot = a.slot && open.indexOf(a.slot) >= 0 ? a.slot : open[0];
-        var cc = capCheck(s, a.teamId, p, slot, pool, poolList);
-        if (!cc.ok && (anyFeasible(s, a.teamId, pool, poolList) || p.ref > cheapestFit(s, a.teamId, poolList) + 0.01)) { err = "総合ポイントの上限（" + s.cap + "）を超えるため入札できません"; break; }
         s.bids[a.teamId] = { playerId: p.id, slot: slot };
         break;
       case "unbid":
@@ -194,6 +197,6 @@ var DraftCore = (function () {
   }
   return { newState: newState, apply: apply, publicState: publicState, counts: counts, totalPicks: totalPicks,
     rounds: rounds, SLOTS: SLOTS, SLOT_ORDER: SLOT_ORDER, CAT_NAME: CAT_NAME, SLOT_NAME: SLOT_NAME,
-    openSlots: openSlots, eligSlots: eligSlots, taken: taken, capCheck: capCheck, teamTotal: teamTotal, SLOT_LIST: SLOT_LIST };
+    openSlots: openSlots, eligSlots: eligSlots, taken: taken, capCheck: capCheck, teamTotal: teamTotal, SLOT_LIST: SLOT_LIST, luxuryTax: luxuryTax, BONUS_REF: 300, BONUS_RATE: 0.2 };
 })();
 if (typeof module !== "undefined") module.exports = DraftCore;

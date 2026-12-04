@@ -99,6 +99,7 @@ table.plan tr.lost td{background:rgba(200,16,46,.07)}
 
 
 
+
 <!--THEME--><meta name="robots" content="noindex,nofollow"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet"><style>:root{--bg:#eef1f5;--card:#fff;--ink:#0b1a2e;--sub:#5a6a80;--line:#dce2ea;--accent:#041e42;--navy:#041e42;--navy2:#0c2c56;--red:#c8102e;--B:#1d4f9a;--SP:#c8102e;--RP:#007a68;--bat:#1d4f9a;--sp:#c8102e;--rp:#007a68;--hl:#f3f6fb;--me:#fff3f4;--bonus:#b26b00;--up:#0f7b3f;--down:#c8102e;--thead:#f4f6f9}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#06101d;--card:#0e1b2d;--ink:#e9eef5;--sub:#93a2b6;--line:#1f3049;--accent:#7fb0ff;--navy:#020b17;--navy2:#0a1a30;--red:#ff4d63;--B:#6fa2ff;--SP:#ff6b7d;--RP:#3fd0b5;--bat:#6fa2ff;--sp:#ff6b7d;--rp:#3fd0b5;--hl:#13243b;--me:#2a1420;--bonus:#f2b443;--up:#4ade80;--down:#ff6b7d;--thead:#0a1626}}
 :root[data-theme="dark"]{--bg:#06101d;--card:#0e1b2d;--ink:#e9eef5;--sub:#93a2b6;--line:#1f3049;--accent:#7fb0ff;--navy:#020b17;--navy2:#0a1a30;--red:#ff4d63;--B:#6fa2ff;--SP:#ff6b7d;--RP:#3fd0b5;--bat:#6fa2ff;--sp:#ff6b7d;--rp:#3fd0b5;--hl:#13243b;--me:#2a1420;--bonus:#f2b443;--up:#4ade80;--down:#ff6b7d;--thead:#0a1626}
@@ -202,8 +203,8 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
   <button data-t="players" class="on">選手</button><button data-t="board">ボード</button><button data-t="team">チーム</button>
 </nav>
 <div id="modal"></div>
-<script src="config.js?v=20261204c"></script>
-<script src="draft-core.js?v=20261204c"></script>
+<script src="config.js?v=20261204d"></script>
+<script src="draft-core.js?v=20261204d"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -271,7 +272,7 @@ function update(s){
 }
 function showStart(){
   modal(`<h3>ドラフト開始</h3><p>各巡で、全チームが<b>同時に</b>1人ずつ入札します。</p>
-  <ul class="muted" style="padding-left:18px;margin:6px 0 12px"><li>持ち時間はない。全員の入札がそろったら、幹事が「指名オープン」で開票する</li><li>同じ選手に入札が重なったら抽選。外れたチームだけで再入札</li><li>開票まで、ほかのチームの入札先は見えない</li><li>昨季ptの合計が上限（${f1(S.cap)}）を超える入札はできない</li></ul>
+  <ul class="muted" style="padding-left:18px;margin:6px 0 12px"><li>持ち時間はない。全員の入札がそろったら、幹事が「指名オープン」で開票する</li><li>同じ選手に入札が重なったら抽選。外れたチームだけで再入札</li><li>開票まで、ほかのチームの入札先は見えない</li><li>昨季ptの合計が ${f1(S.cap)} を超えると、超えた分にぜいたく税（30〜70%）がかかり、シーズン得点から引かれる</li><li>昨季pt300未満の選手が昨季ptを上回ると、上回った分の20%が掘り出し物ボーナスになる</li></ul>
   <button class="btn pri" onclick="modal('')">はじめる</button>`);
 }
 function showResults(list){
@@ -291,7 +292,7 @@ function renderHero(){
   const no=S.picks.length,n=S.teams.length,tot=n?DraftCore.totalPicks(S):0;
   $("prog").style.width=tot?(no/tot*100)+"%":"0";
   $("hero").classList.remove("mine");$("timer").innerHTML="";
-  if(S.status==="setup"||S.status==="ready"){$("pickInfo").textContent="";$("turnName").textContent=S.status==="ready"?`${n}チームで開始待ち`:"幹事が設定中";$("nextInfo").textContent=`総合ポイント上限：${f1(S.cap)}`;return}
+  if(S.status==="setup"||S.status==="ready"){$("pickInfo").textContent="";$("turnName").textContent=S.status==="ready"?`${n}チームで開始待ち`:"幹事が設定中";$("nextInfo").textContent=`ぜいたく税の基準：昨季ptの合計 ${f1(S.cap)}`;return}
   if(S.status==="done"){$("pickInfo").textContent="全"+tot+"人の指名";$("turnName").textContent="ドラフト終了";$("nextInfo").textContent="";return}
   $("pickInfo").textContent=`第${S.round}巡${S.sub>1?`・再入札${S.sub-1}回目`:""}`;
   const mine=me&&S.pending.includes(me),b=myBid(),all=S.pending.every(t=>S.bids[t]);
@@ -329,9 +330,9 @@ function renderPlan(){
   const fixed=rs.reduce((a,r)=>a+(r.pick?BYID[r.pick.playerId].ref:0),0);
   const planned=rs.reduce((a,r)=>a+(r.plan&&!tk[r.plan.id]?BYID[r.plan.id].ref:0),0);
   const sum=fixed+planned,over=sum>S.cap;
-  $("capbox").innerHTML=`<div class="capnum"><div><span class="muted">確定</span><b>${f1(fixed)}</b></div><div><span class="muted">仮置き込み</span><b style="${over?"color:var(--red)":""}">${f1(sum)}</b></div><div><span class="muted">上限</span><b>${f1(S.cap)}</b></div><div><span class="muted">残り</span><b style="${over?"color:var(--red)":""}">${f1(S.cap-sum)}</b></div></div>
+  $("capbox").innerHTML=`<div class="capnum"><div><span class="muted">確定</span><b>${f1(fixed)}</b></div><div><span class="muted">仮置き込み</span><b style="${over?"color:var(--red)":""}">${f1(sum)}</b></div><div><span class="muted">税の基準</span><b>${f1(S.cap)}</b></div><div><span class="muted">予想ぜいたく税</span><b style="${over?"color:var(--red)":""}">${over?"−"+f1(DraftCore.luxuryTax(sum,S.cap)):"0.0"}</b></div></div>
   <div class="capbar"><div style="width:${Math.min(100,fixed/S.cap*100)}%;background:var(--navy)"></div><div style="width:${Math.max(0,Math.min(100-fixed/S.cap*100,planned/S.cap*100))}%;background:${over?"var(--red)":"#8fa6c8"}"></div></div>
-  ${over?`<p style="color:var(--red);font-size:12px;margin:4px 0">仮置き込みで上限を ${f1(sum-S.cap)} 超えている</p>`:""}`;
+  <p class="muted" style="margin:4px 0">${over?`仮置き込みで基準を ${f1(sum-S.cap)} 超えている。シーズン得点から約 ${f1(DraftCore.luxuryTax(sum,S.cap))} 点引かれる`:`基準まであと ${f1(S.cap-sum)}`}（確定分だけの税：${f1(DraftCore.luxuryTax(fixed,S.cap))}）</p>`;
   $("plan").innerHTML=rs.map(r=>{
     if(r.pick){const p=BYID[r.pick.playerId];return `<tr class="fixed"><td><span class="cat ${p.cat}">${SN[r.slot]}</span></td><td>${logo(p.teamId,"sm")}${esc(pname(p))} 🔒${r.pick.lottery?"🎲":""}</td><td class="n">${f1(p.ref)}</td><td></td></tr>`}
     if(r.plan){const p=BYID[r.plan.id],g=tk[r.plan.id];
@@ -344,7 +345,7 @@ function renderPlan(){
 function renderBoard(){
   if(S.status==="setup"||S.status==="ready"){$("board").innerHTML=`<p class="muted">ドラフト開始後に表示される。</p>`;return}
   const R=DraftCore.rounds(S),by={};S.picks.forEach(p=>by[p.teamId+"-"+p.round]=p);
-  let h=`<table><tr><th>巡</th>${S.teams.map(t=>`<th class="${t.id===me?"me":""}">${esc(t.name)}<div style="font-size:11px;opacity:.8">${f1(DraftCore.teamTotal(S,t.id,BYID))}pt</div></th>`).join("")}</tr>`;
+  let h=`<table><tr><th>巡</th>${S.teams.map(t=>`<th class="${t.id===me?"me":""}">${esc(t.name)}<div style="font-size:11px;opacity:.8">${f1(DraftCore.teamTotal(S,t.id,BYID))}pt${DraftCore.luxuryTax(DraftCore.teamTotal(S,t.id,BYID),S.cap)?" 税"+f1(DraftCore.luxuryTax(DraftCore.teamTotal(S,t.id,BYID),S.cap)):""}</div></th>`).join("")}</tr>`;
   for(let r=1;r<=R;r++){
     h+=`<tr><th>${r}</th>`;
     for(const t of S.teams){
@@ -353,7 +354,7 @@ function renderBoard(){
     }
     h+="</tr>";
   }
-  $("board").innerHTML=h+"</table><p class='muted'>🎲は抽選で獲得した選手。チーム名の下は昨季ptの合計。</p>";
+  $("board").innerHTML=h+"</table><p class='muted'>🎲は抽選で獲得した選手。チーム名の下は昨季ptの合計と、かかるぜいたく税。</p>";
 }
 function chooseTeam(){
   if(DEMO){demoIntro();return}
@@ -362,14 +363,14 @@ function chooseTeam(){
   <button class="btn" data-me="">観戦する</button> <button class="btn" onclick="adminPanel()">幹事メニュー</button> <a class="btn" href="?demo=1" style="text-decoration:none">1人でデモを試す</a> <button class="btn" onclick="modal('')">閉じる</button>`);
 }
 function demoIntro(){
-  modal(`<h3>デモモード</h3><p>あなたは <b>HG</b> チームで、幹事も兼ねます。OB・ED・KWの3チームは自動で入札します。</p>
-  <ul class="muted" style="padding-left:18px;margin:6px 0 12px"><li>各巡で4チームが同時に入札。重なったら抽選し、外れたチームだけ再入札</li><li>持ち時間はない。全員の入札がそろったら「指名オープン」で開票</li><li>右の「指名一覧」に「＋」で選手を仮置きして、総合ポイントを確かめられる</li><li>昨季ptの合計の上限は ${f1(S.cap)}</li><li>デモの指名は保存されず、本番のドラフトには影響しない</li></ul>
+  modal(`<h3>デモモード</h3><p>あなたは <b>HG</b> チームで、幹事も兼ねます。OB・ED・KWの3チームは自動で入札します（OBはスター狙い、EDは基準を少し超える、KWは基準内に抑える作戦）。</p>
+  <ul class="muted" style="padding-left:18px;margin:6px 0 12px"><li>各巡で4チームが同時に入札。重なったら抽選し、外れたチームだけ再入札</li><li>持ち時間はない。全員の入札がそろったら「指名オープン」で開票</li><li>右の「指名一覧」に「＋」で選手を仮置きして、総合ポイントを確かめられる</li><li>昨季ptの合計が ${f1(S.cap)} を超えると、超えた分にぜいたく税（30〜70%）がかかり、シーズン得点から引かれる</li><li>昨季pt300未満の選手が昨季ptを上回ると、上回った分の20%が掘り出し物ボーナスになる</li><li>デモの指名は保存されず、本番のドラフトには影響しない</li></ul>
   <div class="ctrl"><button class="btn pri" data-demo="start">ドラフト開始</button><a class="btn" href="./" style="text-decoration:none">本番の画面に戻る</a></div>`);
 }
 function demoEnd(){
   const mine=S.picks.filter(p=>p.teamId===me).sort((a,b)=>SO.indexOf(a.slot)-SO.indexOf(b.slot));
   const sum=DraftCore.teamTotal(S,me,BYID);
-  modal(`<h3>デモのドラフト終了</h3><p>あなたのチームの昨季ptの合計は <b>${f1(sum)}</b>（上限 ${f1(S.cap)}）でした。</p>
+  modal(`<h3>デモのドラフト終了</h3><p>あなたのチームの昨季ptの合計は <b>${f1(sum)}</b>（基準 ${f1(S.cap)}）。シーズン得点から引かれるぜいたく税は <b>${f1(DraftCore.luxuryTax(sum,S.cap))}</b> 点です。</p>
   <ul style="padding:0;margin:0 0 12px">${mine.map(p=>`<li style="list-style:none;padding:3px 0"><span class="cat ${BYID[p.playerId].cat}">${SN[p.slot]}</span>${logo(BYID[p.playerId].teamId,"sm")}${esc(pname(BYID[p.playerId]))} <span class="muted">${p.round}巡 ${f1(BYID[p.playerId].ref)}pt</span></li>`).join("")}</ul>
   <div class="ctrl"><button class="btn pri" data-demo="restart">もう一度</button><button class="btn" onclick="modal('')">ボードを見る</button></div>`);
 }
@@ -382,7 +383,8 @@ function cpu(){
     const id=t+k;
     if(!cpuPlan[id]){cpuPlan[id]=Date.now()+800+Math.random()*2500;continue}
     if(Date.now()<cpuPlan[id]||busy)continue;
-    const tk=takenMap(),c=POOL.filter(p=>{if(tk[p.id])return false;const o=DraftCore.openSlots(S,t,p);return o.length&&DraftCore.capCheck(S,t,p,o[0],BYID,POOL).ok}).slice(0,4);
+    const goal={t1:Infinity,t2:6500,t3:5950}[t]||Infinity;
+    const tk=takenMap(),c=POOL.filter(p=>{if(tk[p.id])return false;const o=DraftCore.openSlots(S,t,p);if(!o.length)return false;if(goal===Infinity)return true;const ci=DraftCore.capCheck(S,t,p,o[0],BYID,POOL);return ci.after+ci.reserve<=goal}).slice(0,4);
     const p=c[Math.floor(Math.random()*c.length)]||POOL.filter(p=>!tk[p.id]&&DraftCore.openSlots(S,t,p).length).pop();
     if(p)act({action:"bid",teamId:t,playerId:p.id,round:S.round,sub:S.sub});
     return;
@@ -395,7 +397,7 @@ function adminPanel(){
   <label>幹事キー${S.hasKey?"":"（最初の設定時に決める）"}</label><input type="password" id="akey" value="${esc(k)}">
   <label>リーグ名</label><input type="text" id="aleague" value="${esc(S.league)}" style="width:100%">
   <label>チーム名（1行に1チーム、2〜8チーム）</label><textarea id="ateams">${esc(S.teams.map(t=>t.name).join("\n"))}</textarea>
-  <label>総合ポイント上限（1チームの昨季ptの合計）</label><input type="number" id="acap" value="${S.cap}" min="1000" max="50000" step="100">
+  <label>ぜいたく税の基準（1チームの昨季ptの合計）</label><input type="number" id="acap" value="${S.cap}" min="1000" max="50000" step="100">
   <div class="ctrl" style="margin-top:12px">
    <button class="btn" data-a="setup">設定を保存</button>
    <button class="btn pri" data-a="start">ドラフト開始</button>
@@ -419,9 +421,9 @@ document.addEventListener("click",async e=>{
     if(t.dataset.slot0&&open.includes(t.dataset.slot0))open=[t.dataset.slot0].concat(open.filter(k=>k!==t.dataset.slot0));
     const ci=capInfo(p,open[0]);
     modal(`<h3>${esc(pname(p))} に入札しますか？</h3><p>${logo(p.teamId)}<span class="cat ${p.cat}">${CN[p.cat]}</span>${esc(posTxt(p))} ${esc(p.teamJa||p.team)}・昨季 ${f1(p.ref)}pt</p>
-    <p class="muted">獲得すると確定の合計は ${f1(ci.total)} → <b style="${ci.ok?"":"color:var(--red)"}">${f1(ci.after)}</b>（上限 ${f1(S.cap)}${ci.ok?"":"。残りの枠を埋める分が足りなくなるため入札できない"}）</p>
+    <p class="muted">獲得すると確定の合計は ${f1(ci.total)} → <b style="${ci.after>S.cap?"color:var(--red)":""}">${f1(ci.after)}</b>（基準 ${f1(S.cap)}）。ぜいたく税は ${f1(ci.taxBefore)} → <b style="${ci.taxAfter>ci.taxBefore?"color:var(--red)":""}">${f1(ci.taxAfter)}</b> 点${p.ref<DraftCore.BONUS_REF?"。この選手は掘り出し物ボーナスの対象":""}</p>
     ${open.length>1?`<p class="muted">入れる枠を選んでください</p>`:`<p class="muted">${SN[open[0]]}の枠に入ります</p>`}
-    <div class="ctrl">${open.map((k,i)=>`<button class="btn ${i===0?"pri":""}" data-slot="${k}" ${ci.ok?"":"disabled"}>${open.length>1?SN[k]+"で入札":"入札する"}</button>`).join("")}<button class="btn" onclick="modal('')">やめる</button></div>`);
+    <div class="ctrl">${open.map((k,i)=>`<button class="btn ${i===0?"pri":""}" data-slot="${k}">${open.length>1?SN[k]+"で入札":"入札する"}</button>`).join("")}<button class="btn" onclick="modal('')">やめる</button></div>`);
     document.querySelectorAll("[data-slot]").forEach(b=>b.onclick=async()=>{modal("");MYBID[me]={key:bidKey(),playerId:p.id};try{localStorage.setItem("draft_mybid",JSON.stringify(MYBID))}catch(e){}
       await act({action:"bid",teamId:me,playerId:p.id,slot:b.dataset.slot,round:S.round,sub:S.sub});render()})}
   else if(t.dataset.a){
