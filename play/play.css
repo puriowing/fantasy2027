@@ -30,3 +30,6 @@ main{max-width:1160px;margin:0 auto;padding:16px 16px 72px}
 .modal input{width:100%;font-size:18px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .demo-banner{background:#fff3c4;color:#5c4400;font-size:12px;text-align:center;padding:6px 10px}
+
+.pl .plink{display:block;font-weight:800;color:inherit;text-decoration:underline;text-decoration-color:rgba(127,127,127,.45);text-underline-offset:3px}
+.pl .plink:hover{color:var(--red,#e11d48)}

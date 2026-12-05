@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>チームを作る｜SEAM</title>
 <meta name="description" content="MLBの選手15人を自由に選んでチームを作る、無料のファンタジーベースボール。">
-<link rel="stylesheet" href="play.css?v=20261206a">
+<link rel="stylesheet" href="play.css?v=20261206b">
 <style>
 .top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end}
 .top h1{margin:2px 0 0;font-size:34px;line-height:1.05;font-weight:800;font-family:"Barlow Condensed","Noto Sans JP",sans-serif;color:#fff}
@@ -234,13 +234,13 @@ function renderList(){
   $("pickTitle").textContent=`${SN[slot]}の枠に入れる選手`;
   $("pickCount").textContent=`${xs.length}人`;
   $("list").innerHTML=xs.slice(0,150).map(p=>{const pos=p.cat==="B"?(p.elig||[]).concat("DH").join("・"):CN[p.cat];
-    return `<div class="pl ${inR.has(p.id)?"in":""}" data-id="${p.id}">${avatar(p,"av",120)}<div class="meta"><b>${esc(nm(p))}</b><span>${esc(p.teamJa||p.team)}・${esc(pos)}</span></div><div class="ref"><b>${f1(p.ref)}</b><span>昨季pt</span></div><button class="plus" aria-label="入れる">＋</button></div>`}).join("")||`<p class="muted" style="padding:12px">該当する選手がいない</p>`;
+    return `<div class="pl ${inR.has(p.id)?"in":""}" data-id="${p.id}">${avatar(p,"av",120)}<div class="meta"><a class="plink" href="../season/player.html?id=${encodeURIComponent(p.id)}" title="選手の詳細を見る">${esc(nm(p))}</a><span>${esc(p.teamJa||p.team)}・${esc(pos)}</span></div><div class="ref"><b>${f1(p.ref)}</b><span>昨季pt</span></div><button class="plus" aria-label="入れる">＋</button></div>`}).join("")||`<p class="muted" style="padding:12px">該当する選手がいない</p>`;
 }
 function nextEmpty(from){for(let k=0;k<15;k++){const i=(from+k)%15;if(!roster[i])return i}return from}
 $("slots").onclick=e=>{const rm=e.target.closest("[data-rm]");if(rm){roster[+rm.dataset.rm]=null;sel=+rm.dataset.rm;renderSlots();renderList();return}
   const s=e.target.closest(".slot");if(!s)return;sel=+s.dataset.i;renderSlots();renderList();
   if(innerWidth<860)$("pickerPanel").scrollIntoView({behavior:"smooth"})};
-$("list").onclick=e=>{const row=e.target.closest(".pl");if(!row)return;const id=row.dataset.id;
+$("list").onclick=e=>{if(e.target.closest("a"))return;const row=e.target.closest(".pl");if(!row)return;const id=row.dataset.id;
   const at=roster.indexOf(id);if(at>=0&&at!==sel){roster[at]=null}
   roster[sel]=id;toast(`${nm(POOL[id])} を${SN[SL[sel]]}に入れた`);sel=nextEmpty(sel);renderSlots();renderList();
   if(innerWidth<860&&roster.every(Boolean))document.querySelector(".layout").scrollIntoView({behavior:"smooth"})};
