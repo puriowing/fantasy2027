@@ -13,13 +13,13 @@
     "strikeOut": -0.5
   },
   "pitching": {
-    "out": 0.8,
+    "out": 1.0,
     "strikeOut": 1,
     "win": 5,
     "save": 5,
     "hold": 5,
     "blownSave": -3,
-    "qualityStart": 3,
+    "qualityStart": 5,
     "earnedRun": -2,
     "hit": -1,
     "walk": -1,

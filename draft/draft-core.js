@@ -7,7 +7,7 @@ var DraftCore = (function () {
   function newState() {
     return { version: 0, status: "setup", league: "ファンタジーリーグ", teams: [], seconds: 60, slots: SLOTS,
       picks: [], queues: {}, deadline: null, remaining: null, adminKey: "",
-      round: 0, sub: 0, pending: [], bids: {}, results: [], cap: 6000, draw: [] };
+      round: 0, sub: 0, pending: [], bids: {}, results: [], cap: 6800, draw: [] };
   }
   function rounds(s) { var n = 0; for (var k in s.slots) n += s.slots[k]; return n; }
   function totalPicks(s) { return s.teams.length * rounds(s); }
