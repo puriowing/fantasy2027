@@ -4,22 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>選手ページ｜SEAM</title>
+<meta name="description" content="MLB選手の今季・過去の成績とSEAMポイント。">
 <style>
 *{box-sizing:border-box}
 body{margin:0;line-height:1.5;font-size:14px}
-main{max-width:1000px;margin:0 auto;padding:16px 16px 60px}
+main{max-width:1060px;margin:0 auto;padding:16px 16px 72px}
 a{color:inherit}
-.phero{position:relative;border-radius:8px;overflow:hidden;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;min-height:220px;display:flex;align-items:flex-end}
+.phero{position:relative;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;min-height:250px;display:flex;align-items:flex-end}
 .phero .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;opacity:.55}
-.phero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,30,66,.95) 0%,rgba(4,30,66,.75) 45%,rgba(4,30,66,.1) 100%)}
-.phero .in{position:relative;z-index:1;display:flex;gap:16px;align-items:flex-end;padding:18px}
-.phero .face{width:120px;height:120px;border-radius:8px;background:#fff;object-fit:cover;object-position:center 20%;border:3px solid #fff;flex:none}
-.phero .kick{font-family:"Barlow Condensed",sans-serif;letter-spacing:.16em;font-size:12px;color:#9fb3cf;font-weight:700;text-transform:uppercase}
-.phero h1{color:#fff;font-size:30px;margin:2px 0 0;line-height:1.1;font-weight:800}
+.phero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,11,23,.96) 0%,rgba(4,30,66,.8) 45%,rgba(4,30,66,.15) 100%)}
+.phero .in{position:relative;z-index:1;display:flex;gap:18px;align-items:flex-end;padding:20px;width:100%}
+.phero .face{width:132px;height:132px;border-radius:10px;background:var(--navy2);object-fit:cover;object-position:center 20%;border:3px solid #fff;flex:none;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;font-family:"Barlow Condensed","Noto Sans JP",sans-serif}
+.phero .kick{font-family:"Barlow Condensed",sans-serif;letter-spacing:.16em;font-size:12px;color:#ff8a9a;font-weight:800;text-transform:uppercase}
+.phero h1{color:#fff;font-size:34px;margin:2px 0 0;line-height:1.1;font-weight:800}
 .phero .en{color:#c7d3e6;font-size:14px}
-.phero .meta{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
-.phero .meta span,.phero .meta a{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:3px;padding:2px 8px;text-decoration:none;color:#fff}
-.phero .meta a.own{background:var(--red);border-color:var(--red);font-weight:700}
+.phero .meta{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+.phero .meta span,.phero .meta a{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:3px;padding:2px 8px;text-decoration:none;color:#fff}
+.picked{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--red);border-radius:8px;padding:12px 14px;margin-top:12px}
+.picked .big{font-family:"Barlow Condensed",sans-serif;font-size:38px;font-weight:800;line-height:1;text-align:center}
+.picked .big small{display:block;font-size:11px;color:var(--sub);font-family:"Noto Sans JP",sans-serif;font-weight:700;letter-spacing:0}
+.picked .names{display:flex;flex-wrap:wrap;gap:5px}
+.picked .names a,.picked .names span{font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;text-decoration:none;font-weight:700}
+.picked .names .lg{background:var(--navy);color:#fff;border-color:var(--navy)}
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
 .kpi .l{font-size:12px;color:var(--sub);font-weight:700}
@@ -27,10 +33,13 @@ a{color:inherit}
 .kpi .v small{font-size:13px;margin-left:2px;color:var(--sub)}
 .kpi.main{border-top:4px solid var(--red)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card{background:var(--card);padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
 table{width:100%;border-collapse:collapse}
 th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.career th,.career td{white-space:nowrap;font-size:13px}
+.career tr.tot td{font-weight:800;background:var(--hl)}
+.career td.seam{font-weight:800;color:var(--red)}
 .chips{font-size:12px;color:var(--sub)}
 .chips span{margin-right:8px;white-space:nowrap}
 .bonus{color:var(--bonus)}
@@ -40,17 +49,14 @@ svg text{fill:var(--sub);font-size:11px}
 .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:60px}
 .bar div{height:100%;background:var(--accent)}
 .bar.neg div{background:var(--down)}
-.clip{display:block;position:relative;border-radius:6px;overflow:hidden;background:#000;aspect-ratio:16/9;cursor:pointer}
-.clip img,.clip video{width:100%;height:100%;object-fit:cover;display:block}
-.clip .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.clip .play i{width:54px;height:54px;border-radius:50%;background:rgba(200,16,46,.92);display:flex;align-items:center;justify-content:center}
-.clip .play i::after{content:"";border-left:18px solid #fff;border-top:11px solid transparent;border-bottom:11px solid transparent;margin-left:5px}
-.cliptitle{font-weight:700;margin:6px 0 2px}
-@media(max-width:760px){.kpis{grid-template-columns:repeat(3,1fr)}.kpi .v{font-size:22px}.grid2{grid-template-columns:1fr}.phero .face{width:84px;height:84px}.phero h1{font-size:24px}.phero{min-height:190px}}
+.seg{display:inline-flex;margin-left:auto}
+.seg button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:4px 12px;font-size:12px;cursor:pointer;margin-left:-1px}
+.h2row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.h2row h2{flex:1}
+.scroll{overflow-x:auto}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(3,1fr)}.kpi .v{font-size:22px}.grid2{grid-template-columns:1fr}.phero .face{width:88px;height:88px}.phero h1{font-size:26px}.phero{min-height:210px}.picked{grid-template-columns:1fr}}
 </style>
-
-
-<!--THEME--><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="../icons/favicon-32.png"><meta name="theme-color" content="#041E42"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SEAM"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="robots" content="noindex,nofollow"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet"><style>:root{--bg:#eef1f5;--card:#fff;--ink:#0b1a2e;--sub:#5a6a80;--line:#dce2ea;--accent:#041e42;--navy:#041e42;--navy2:#0c2c56;--red:#c8102e;--B:#1d4f9a;--SP:#c8102e;--RP:#007a68;--bat:#1d4f9a;--sp:#c8102e;--rp:#007a68;--hl:#f3f6fb;--me:#fff3f4;--bonus:#b26b00;--up:#0f7b3f;--down:#c8102e;--thead:#f4f6f9}
+<!--THEME--><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="../icons/favicon-32.png"><meta name="theme-color" content="#041E42"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SEAM"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet"><style>:root{--bg:#eef1f5;--card:#fff;--ink:#0b1a2e;--sub:#5a6a80;--line:#dce2ea;--accent:#041e42;--navy:#041e42;--navy2:#0c2c56;--red:#c8102e;--B:#1d4f9a;--SP:#c8102e;--RP:#007a68;--bat:#1d4f9a;--sp:#c8102e;--rp:#007a68;--hl:#f3f6fb;--me:#fff3f4;--bonus:#b26b00;--up:#0f7b3f;--down:#c8102e;--thead:#f4f6f9}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#06101d;--card:#0e1b2d;--ink:#e9eef5;--sub:#93a2b6;--line:#1f3049;--accent:#7fb0ff;--navy:#020b17;--navy2:#0a1a30;--red:#ff4d63;--B:#6fa2ff;--SP:#ff6b7d;--RP:#3fd0b5;--bat:#6fa2ff;--sp:#ff6b7d;--rp:#3fd0b5;--hl:#13243b;--me:#2a1420;--bonus:#f2b443;--up:#4ade80;--down:#ff6b7d;--thead:#0a1626}}
 :root[data-theme="dark"]{--bg:#06101d;--card:#0e1b2d;--ink:#e9eef5;--sub:#93a2b6;--line:#1f3049;--accent:#7fb0ff;--navy:#020b17;--navy2:#0a1a30;--red:#ff4d63;--B:#6fa2ff;--SP:#ff6b7d;--RP:#3fd0b5;--bat:#6fa2ff;--sp:#ff6b7d;--rp:#3fd0b5;--hl:#13243b;--me:#2a1420;--bonus:#f2b443;--up:#4ade80;--down:#ff6b7d;--thead:#0a1626}
 body{font-family:"Noto Sans JP","Hiragino Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
@@ -131,113 +137,148 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
 </head>
 <body>
 <header class="topbar"><div class="in"><div class="mark"><a href="../index.html" aria-label="SEAMトップ"><img src="../icons/icon.svg" alt="SEAM"></a></div><div class="grow"><div class="kick">SEAM · Player</div><h1 id="ttl">選手</h1><p class="lead" id="upd"></p></div></div></header>
-<nav class="subnav"><div class="in"><a href="../season/">リーグ順位表</a><a href="../season/owner.html" class="on">オーナー</a><a href="../draft/">ドラフト</a><a href="../season/ranking.html">選手</a><a href="../rules.html">ルール</a><a href="../index.html" class="alt">SEAMオープン →</a></div></nav>
+<nav class="subnav"><div class="in"><a href="../index.html">ホーム</a><a href="../play/">チームを作る</a><a href="../play/board.html">全国ランキング</a><a href="../season/ranking.html" class="on">選手</a><a href="../rules.html">ルール</a><a href="../season/" class="alt">仲間内リーグ →</a></div></nav>
 <main id="app"><p class="muted">読み込み中…</p></main>
+<script src="../draft/config.js?v=20261206b"></script>
 <script>
 "use strict";
 const L={single:"単打",double:"二塁打",triple:"三塁打",homeRun:"本塁打",run:"得点",rbi:"打点",walk:"四球",hitByPitch:"死球",stolenBase:"盗塁",caughtStealing:"盗塁死",strikeOut:"三振",
-out:"アウト",p_strikeOut:"奪三振",win:"勝利",save:"セーブ",hold:"ホールド",blownSave:"セーブ失敗",qualityStart:"QS",earnedRun:"自責点",hit:"被安打",p_walk:"与四球",hitBatsman:"与死球",p_hitByPitch:"与死球",
+out:"アウト",p_strikeOut:"奪三振",win:"勝利",save:"セーブ",hold:"ホールド",blownSave:"セーブ失敗",qualityStart:"QS",earnedRun:"自責点",hit:"被安打",p_walk:"与四球",hitBatsman:"与死球",
 longHomeRun:"特大HR",hardHit:"110mph安打",infieldSingle:"内野安打",highHeatStrikeout:"100mph奪三振",unluckyOut:"不運な凡打",unluckyHitAllowed:"不運な被安打"};
-const CN={B:"野手",SP:"先発",RP:"救援"},SN={C:"捕手","1B":"一塁","2B":"二塁","3B":"三塁",SS:"遊撃",OF:"外野",DH:"指名打者",SP:"先発",RP:"救援"};
+const CN={B:"野手",SP:"先発投手",RP:"救援投手"},SN={C:"捕手","1B":"一塁","2B":"二塁","3B":"三塁",SS:"遊撃",OF:"外野",DH:"指名打者",LF:"左翼",CF:"中堅",RF:"右翼",SP:"先発",RP:"救援",TWP:"二刀流",P:"投手"};
+const CTRY={USA:"アメリカ","Dominican Republic":"ドミニカ共和国",Venezuela:"ベネズエラ",Cuba:"キューバ",Canada:"カナダ",Japan:"日本",Mexico:"メキシコ","Puerto Rico":"プエルトリコ",Panama:"パナマ",Curacao:"キュラソー",Colombia:"コロンビア",Australia:"オーストラリア",Taiwan:"台湾",Italy:"イタリア","Republic of Korea":"韓国",Bahamas:"バハマ","United Kingdom":"イギリス",Peru:"ペルー",Aruba:"アルバ",Honduras:"ホンジュラス",Nicaragua:"ニカラグア"};
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const f1=v=>(+v||0).toLocaleString("ja-JP",{minimumFractionDigits:1,maximumFractionDigits:1});
+const f3=v=>isFinite(v)?v.toFixed(3).replace(/^0/,""):"-";
 const sg=v=>(v>0?"+":"")+f1(v);
 const md=d=>{const [y,m,dd]=d.split("-");return `${+m}/${+dd}`};
-const logo=(id,c="")=>id?`<img class="logo ${c}" src="https://www.mlbstatic.com/team-logos/${id}.svg" alt="" loading="lazy">`:"";
-const chips=(c,x)=>Object.entries(c||{}).filter(([k,v])=>v&&L[k]).map(([k,v])=>`<span>${L[k]}${v}</span>`).join("")+Object.entries(x||{}).map(([k,v])=>`<span class="bonus">${L[k]}${v}</span>`).join("");
-const IMG="https://img.mlbstatic.com/mlb-photos/image/upload/";
-const face=m=>`${IMG}d_people:generic:headshot:67:current.png/w_360,q_auto:best/v1/people/${m}/headshot/67/current`;
-const hero=m=>`${IMG}w_1400,q_auto:good/v1/people/${m}/action/hero/current`;
-let PH={};
+const load=u=>fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});
 const wm=(f,w)=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f)+"?width="+w;
 const Q=new URLSearchParams(location.search),PID=Q.get("id");
-const load=u=>fetch(u+"?t="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});
-const BASE=Q.get("data")?Q.get("data").replace(/standings\.json$/,""):"../data/season/";
-async function boot(){
-  let base=BASE,P,S,H=null,POOL=[];
-  try{[P,S]=await Promise.all([load(base+"players.json"),load(base+"standings.json")])}
-  catch(e){base="../data/season2025/";[P,S]=await Promise.all([load(base+"players.json"),load(base+"standings.json")])}
-  try{H=await load(base+"highlights.json")}catch(e){}
-  try{POOL=await load("../draft/players.json")}catch(e){}
-  try{PH=await load("../data/photos.json")}catch(e){}
-  render(P,S,H,POOL);
-}
-function pts(k,v,cat,R){
+let PH={},TJ={},RULES=null,bkMode="season";
+const ip=o=>`${Math.floor(o/3)}${o%3?"."+o%3:""}`;
+function pts(k,v,cat){
+  const R=RULES;
   if(R.statcastBonus[k])return v*R.statcastBonus[k].points;
   if(k.startsWith("p_"))return v*(R.pitching[k.slice(2)]||0);
   if(cat!=="B"&&R.pitching[k]!=null)return v*R.pitching[k];
   return v*(R.batting[k]||0);
 }
-function render(P,S,H,POOL){
-  const p=P[PID];
-  if(!p){$("app").innerHTML=`<p>選手が見つかりませんでした。<a href="./">順位表へ戻る</a></p>`;return}
-  document.title=p.name+"｜SEAM";$("ttl").textContent=p.name;
-  $("upd").textContent=S.lastDate?`${md(S.lastDate)}（現地）の試合まで反映`:"";
-  const pool=POOL.find(x=>x.id===PID)||{},all=Object.values(P).filter(x=>x.to===null);
-  const rk=1+all.filter(x=>x.total>p.total).length,rkc=1+all.filter(x=>x.cat===p.cat&&x.total>p.total).length,nc=all.filter(x=>x.cat===p.cat).length;
-  const games=p.days.length,avg=games?p.total/games:0;
-  const R=S.rules,rows=[...Object.entries(p.c||{}),...Object.entries(p.x_c||{})].filter(([k,v])=>v&&L[k]).map(([k,v])=>({k,v,pt:pts(k,v,p.cat,R),bonus:!!R.statcastBonus[k]})).concat(p.defense?[{k:"_def",v:"",pt:p.defense,bonus:false}]:[]).sort((a,b)=>Math.abs(b.pt)-Math.abs(a.pt));
+async function boot(){
+  const [pool,ph,rules,tj,base]=await Promise.all([load("../draft/players.json"),load("../data/photos.json").catch(()=>({})),load("../rules.json"),load("../teams_ja.json").catch(()=>({})),load("../data/rank_base.json").catch(()=>({players:{}}))]);
+  PH=ph;RULES=rules;TJ=tj;
+  const p=pool.find(x=>x.id===PID);
+  if(!p){$("app").innerHTML=`<p>選手が見つかりませんでした。<a href="ranking.html">選手ランキングへ</a></p>`;return}
+  let sdir="../data/season/",fallback=false,S=null;
+  try{S=await load(sdir+"rankings.json")}catch(e){sdir="../data/season2025/";fallback=true;try{S=await load(sdir+"rankings.json")}catch(e2){}}
+  const shard=Number(p.mlbId)%20;
+  const [prof,logs,lg,s25,ent]=await Promise.all([
+    load(`../data/players/${p.mlbId}.json`).catch(()=>null),
+    load(`${sdir}logs/${shard}.json`).catch(()=>({})),
+    load(sdir+"players.json").catch(()=>({})),
+    fallback?Promise.resolve(S):load("../data/season2025/rankings.json").catch(()=>null),
+    window.API_URL?load(window.API_URL+"?pub=1").catch(()=>({entries:[]})):Promise.resolve({entries:[]})]);
+  render({p,pool,prof,S,fallback,base:base.players[PID],cur:S&&S.players[PID],log:logs[PID],lg:lg[PID],s25:s25&&s25.players[PID],entries:(ent.entries||[]).filter(e=>Array.isArray(e.roster))});
+}
+function bio(prof,p){
+  if(!prof)return"";const b=prof.bio,out=[];
+  if(b.primaryNumber)out.push(`#${esc(b.primaryNumber)}`);
+  if(b.throws&&b.bats)out.push(`${b.throws==="R"?"右":b.throws==="L"?"左":"両"}投${b.bats==="R"?"右":b.bats==="L"?"左":"両"}打`);
+  if(b.birthDate){const d=new Date(b.birthDate),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))a--;out.push(`${a}歳`)}
+  const h=String(b.height||"").match(/(\d+)'\s*(\d+)/);if(h)out.push(`${Math.round(h[1]*30.48+h[2]*2.54)}cm`);
+  if(b.weight)out.push(`${Math.round(b.weight*0.4536)}kg`);
+  if(b.birthCountry)out.push(`${CTRY[b.birthCountry]||esc(b.birthCountry)}出身`);
+  if(b.mlbDebutDate)out.push(`${b.mlbDebutDate.slice(0,4)}年デビュー`);
+  return out.map(x=>`<span>${x}</span>`).join("");
+}
+function careerTable(rows,kind,frv,seam){
+  if(!rows||!rows.length)return"";
+  const tn=r=>r.teams.map(t=>TJ[t]||"").filter(Boolean).join("・")||"-";
+  const tot=rows.reduce((a,r)=>{for(const k in r)if(typeof r[k]==="number"&&k!=="y")a[k]=(a[k]||0)+r[k];return a},{});
+  if(kind==="hit"){
+    const line=(r,lab,cls="")=>{const avg=r.hits/r.atBats,obp=(r.hits+r.baseOnBalls+r.hitByPitch)/(r.atBats+r.baseOnBalls+r.hitByPitch+r.sacFlies),slg=r.totalBases/r.atBats;
+      const fv=lab==="通算"?(Object.keys(frv||{}).length?Object.values(frv).reduce((a,b)=>a+b,0):null):(frv||{})[r.y];const sm=lab==="通算"?null:seam[r.y];
+      return `<tr class="${cls}"><td>${lab}</td><td>${lab==="通算"?"":tn(r)}</td><td class="n">${r.gamesPlayed}</td><td class="n">${r.plateAppearances}</td><td class="n">${f3(avg)}</td><td class="n">${r.homeRuns}</td><td class="n">${r.rbi}</td><td class="n">${r.runs}</td><td class="n">${r.stolenBases}</td><td class="n">${r.baseOnBalls}</td><td class="n">${r.strikeOuts}</td><td class="n">${f3(obp+slg)}</td><td class="n ${fv>0?"plus":fv<0?"minus":""}">${fv!=null?sg(fv):"-"}</td><td class="n seam">${sm!=null?f1(sm):""}</td></tr>`};
+    return `<div class="card scroll"><table class="career"><tr><th>年</th><th>球団</th><th class="n">試合</th><th class="n">打席</th><th class="n">打率</th><th class="n">本塁打</th><th class="n">打点</th><th class="n">得点</th><th class="n">盗塁</th><th class="n">四球</th><th class="n">三振</th><th class="n">OPS</th><th class="n">守備</th><th class="n">SEAM pt</th></tr>${rows.slice().reverse().map(r=>line(r,r.y)).join("")}${rows.length>1?line(tot,"通算","tot"):""}</table></div>`;
+  }
+  const line=(r,lab,cls="")=>{const era=r.outs?r.earnedRuns*27/r.outs:NaN,whip=r.outs?(r.hits+r.baseOnBalls)*3/r.outs:NaN;const sm=lab==="通算"?null:seam[r.y];
+    return `<tr class="${cls}"><td>${lab}</td><td>${lab==="通算"?"":tn(r)}</td><td class="n">${r.gamesPitched}</td><td class="n">${r.gamesStarted}</td><td class="n">${r.wins}</td><td class="n">${r.losses}</td><td class="n">${r.saves}</td><td class="n">${r.holds}</td><td class="n">${ip(r.outs)}</td><td class="n">${isFinite(era)?era.toFixed(2):"-"}</td><td class="n">${r.strikeOuts}</td><td class="n">${r.baseOnBalls}</td><td class="n">${isFinite(whip)?whip.toFixed(2):"-"}</td><td class="n seam">${sm!=null?f1(sm):""}</td></tr>`};
+  return `<div class="card scroll"><table class="career"><tr><th>年</th><th>球団</th><th class="n">登板</th><th class="n">先発</th><th class="n">勝</th><th class="n">敗</th><th class="n">S</th><th class="n">H</th><th class="n">投球回</th><th class="n">防御率</th><th class="n">奪三振</th><th class="n">四球</th><th class="n">WHIP</th><th class="n">SEAM pt</th></tr>${rows.slice().reverse().map(r=>line(r,r.y)).join("")}${rows.length>1?line(tot,"通算","tot"):""}</table></div>`;
+}
+function breakdown(d,cat){
+  if(!d)return `<p class="muted">この期間の出場はない</p>`;
+  const rows=[...Object.entries(d.c||{}),...Object.entries(d.x_c||{})].filter(([k,v])=>v&&L[k]).map(([k,v])=>({k,v,pt:pts(k,v,cat),bonus:!!RULES.statcastBonus[k]}));
+  if(d.d)rows.push({k:"_def",v:"",pt:d.d});
+  rows.sort((a,b)=>Math.abs(b.pt)-Math.abs(a.pt));
   const mx=Math.max(1,...rows.map(r=>Math.abs(r.pt)));
-  const clipsY=H&&H.date===S.lastDate?[...(H.scenes||[]).filter(s=>s.id===PID&&s.clip).map(s=>({...s.clip,cap:s.text})),...(H.yesterday||[]).filter(y=>y.id===PID&&y.clip).map(y=>({...y.clip,cap:y.feat}))]:[];
-  const seen=new Set(),clips=clipsY.filter(c=>!seen.has(c.mp4)&&seen.add(c.mp4));
-  const scene=H&&H.date===S.lastDate?(H.scenes||[]).filter(s=>s.id===PID):[];
-  const months=Object.entries(p.byMonth||{}),mmx=Math.max(1,...months.map(([,v])=>v));
+  return `<table><tr><th>項目</th><th class="n">回数</th><th class="n">pt</th><th></th></tr>${rows.map(r=>`<tr><td class="${r.bonus?"bonus":""}">${r.k==="_def"?"守備（防いだ失点×4）":L[r.k]}</td><td class="n">${r.v}</td><td class="n ${r.pt<0?"minus":""}">${sg(r.pt)}</td><td style="width:32%"><div class="bar ${r.pt<0?"neg":""}"><div style="width:${Math.abs(r.pt)/mx*100}%"></div></div></td></tr>`).join("")}
+  <tr><td><b>合計</b></td><td></td><td class="n"><b>${f1(d.p)}</b></td><td class="muted">基本${f1(d.b)}・ボーナス${f1(d.x)}${d.d?`・守備${sg(d.d)}`:""}</td></tr></table>`;
+}
+function render(o){
+  const {p,pool,prof,S,fallback,base,cur,log,lg,s25,entries}=o;
+  const name=p.jp||p.kana||p.name;
+  document.title=name+"｜SEAM";$("ttl").textContent=name;
+  const curLabel=S?(fallback?`今季（見本：${S.label}年）`:`今季 ${S.label}年`):"今季";
+  $("upd").textContent=S&&!fallback?`${md(S.date)}（現地）の試合まで反映`:fallback?"開幕前のため、今季の欄は2025年の成績を見本として表示":"";
+  const same=pool.filter(x=>x.cat===p.cat&&S&&S.players[x.id]);
+  const rk=cur?1+same.filter(x=>S.players[x.id].p>cur.p).length:null;
+  const picks=entries.filter(e=>e.roster.includes(PID));
+  const seam={};if(base)seam[2026]=base.p;if(s25)seam[2025]=s25.p;if(cur&&!fallback)seam[+S.label]=cur.p;
+  const kind=p.cat==="B"?"hit":"pit",other=kind==="hit"?"pit":"hit";
+  const f=PH[String(p.mlbId)];
+  const ini=(p.jp||p.kana||p.name).replace(/（.*?）/,"").split(/[・\s]/).pop().slice(0,2);
+  const pos=p.cat==="B"?((p.elig||[]).map(x=>SN[x]||x).join("・")||SN[p.pos]||p.pos):CN[p.cat];
+  const inLg=lg&&lg.to==null;
   $("app").innerHTML=`
-  <div class="phero"><img class="bg" src="${PH[p.mlbId]?wm(PH[p.mlbId],1200):hero(p.mlbId)}" alt="" onerror="this.remove()">
-    <div class="in"><img class="face" src="${PH[p.mlbId]?wm(PH[p.mlbId],400):face(p.mlbId)}" alt="${esc(p.name)}">
-      <div><div class="kick">${CN[p.cat]||""} · ${esc(SN[p.slot]||"")}</div><h1>${esc(p.name)}</h1><div class="en">${esc(p.en||"")}</div>
-      <div class="meta">${p.teamId?`<span>${logo(p.teamId,"sm")}${esc(pool.teamJa||pool.team||"")}</span>`:""}<a class="own" href="owner.html?id=${p.ownerId}${Q.get("data")?"&data="+encodeURIComponent(Q.get("data")):""}">${esc(p.owner)} ・ ${p.round}巡目</a>${p.to?`<span>〜${md(p.to)}</span>`:""}<a href="https://www.mlb.com/player/${p.mlbId}" target="_blank" rel="noopener">MLB.com ↗</a></div></div></div></div>
+  <div class="phero">${f?`<img class="bg" src="${wm(f,1200)}" alt="" onerror="this.remove()">`:""}
+    <div class="in">${f?`<img class="face" src="${wm(f,400)}" alt="${esc(name)}">`:`<div class="face">${esc(ini)}</div>`}
+      <div><div class="kick">${CN[p.cat]} · ${esc(pos)}</div><h1>${esc(name)}</h1><div class="en">${esc(p.name)}</div>
+      <div class="meta"><span>${esc(p.teamJa||p.team||"")}</span>${bio(prof,p)}<a href="https://www.mlb.com/player/${p.mlbId}" target="_blank" rel="noopener">MLB.com ↗</a></div></div></div></div>
+  <div class="picked"><div class="big">${picks.length}<small>オープンで選択</small></div><div>
+    <div style="font-weight:800;margin-bottom:6px">この選手を選んでいるチーム${entries.length?` <span class="muted">（SEAMオープン全${entries.length}チーム中 ${(picks.length/entries.length*100).toFixed(0)}%）</span>`:""}</div>
+    <div class="names">${inLg?`<a class="lg" href="owner.html?id=${encodeURIComponent(lg.ownerId)}">仲間内リーグ：${esc(lg.owner)}</a>`:""}${picks.slice(0,60).map(e=>`<a href="../play/board.html?e=${encodeURIComponent(e.id)}">${esc(e.name)}</a>`).join("")}${picks.length>60?`<span>ほか${picks.length-60}チーム</span>`:""}${!picks.length&&!inLg?`<span>まだいない</span><a href="../play/" style="background:var(--red);color:#fff;border-color:var(--red)">自分のチームに入れる</a>`:""}</div></div></div>
   <div class="kpis">
-    <div class="kpi main"><div class="l">今季の得点</div><div class="v">${f1(p.total)}</div></div>
-    <div class="kpi"><div class="l">昨日</div><div class="v ${p.yesterday>0?"plus":p.yesterday<0?"minus":""}">${p.yesterday?sg(p.yesterday):"—"}</div></div>
-    <div class="kpi"><div class="l">直近7日</div><div class="v">${f1(p.week)}</div></div>
-    <div class="kpi"><div class="l">指名選手の中で</div><div class="v">${rk}<small>位/${all.length}</small></div><div class="muted">${CN[p.cat]}で${rkc}位/${nc}</div></div>
-    <div class="kpi"><div class="l">1試合平均</div><div class="v">${f1(avg)}</div><div class="muted">${games}試合</div></div>
+    <div class="kpi main"><div class="l">${esc(curLabel)}のpt</div><div class="v">${cur?f1(cur.p):"—"}</div></div>
+    <div class="kpi"><div class="l">昨日</div><div class="v ${cur&&cur.y>0?"plus":cur&&cur.y<0?"minus":""}">${cur&&cur.y&&!fallback?sg(cur.y):"—"}</div></div>
+    <div class="kpi"><div class="l">直近7日</div><div class="v">${cur?f1(cur.w):"—"}</div></div>
+    <div class="kpi"><div class="l">${CN[p.cat]}の中で</div><div class="v">${rk?rk:"—"}<small>位/${same.length}</small></div></div>
+    <div class="kpi"><div class="l">昨季pt（ドラフト基準）</div><div class="v">${f1(p.ref)}</div></div>
   </div>
-  ${scene.length||clips.length?`<h2>昨日のハイライト <span class="en">HIGHLIGHTS</span></h2>
-  <div class="card">${scene.map(s=>`<p style="margin:0 0 6px">⚾ ${esc(s.text)}</p>`).join("")}
-  <div class="grid2">${clips.map(c=>`<div><div class="clip" data-mp4="${esc(c.mp4||"")}" data-url="${esc(c.url||"")}"><img src="${esc(c.thumb||"")}" alt="" loading="lazy"><div class="play"><i></i></div></div><div class="cliptitle">${esc(c.title||"")}</div><div class="muted">${esc(c.cap||"")}${c.url?` ・ <a href="${esc(c.url)}" target="_blank" rel="noopener">MLB.comで見る</a>`:""}</div></div>`).join("")}</div></div>`:""}
   <h2>得点の推移 <span class="en">TREND</span></h2>
   <div class="card"><div id="trend"></div></div>
   <div class="grid2">
-    <div><h2>得点の内訳 <span class="en">BREAKDOWN</span></h2><div class="card"><table>
-      <tr><th>項目</th><th class="n">回数</th><th class="n">得点</th><th></th></tr>
-      ${rows.map(r=>`<tr><td class="${r.bonus?"bonus":""}">${r.k==="_def"?"守備（防いだ失点×4）":L[r.k]}</td><td class="n">${r.v}</td><td class="n ${r.pt<0?"minus":""}">${sg(r.pt)}</td><td style="width:35%"><div class="bar ${r.pt<0?"neg":""}"><div style="width:${Math.abs(r.pt)/mx*100}%"></div></div></td></tr>`).join("")}
-      <tr><td><b>合計</b></td><td></td><td class="n"><b>${f1(p.total)}</b></td><td class="muted">基本${f1(p.base)}・ボーナス${f1(p.bonus)}${p.defense?`・守備${sg(p.defense)}`:""}</td></tr></table></div></div>
-    <div><h2>月別 <span class="en">MONTHLY</span></h2><div class="card"><table>
-      ${months.map(([m,v])=>`<tr><td>${+m.slice(5)}月</td><td style="width:55%"><div class="bar"><div style="width:${Math.max(0,v)/mmx*100}%"></div></div></td><td class="n"><b>${f1(v)}</b></td></tr>`).join("")}</table></div></div>
+    <div><div class="h2row"><h2>得点の内訳 <span class="en">BREAKDOWN</span></h2><div class="seg" id="bkSeg"><button data-m="season" class="on">${esc(curLabel)}</button><button data-m="base">昨季 2026年</button></div></div><div class="card" id="bk"></div></div>
+    <div><h2>直近の試合 <span class="en">GAME LOG</span></h2><div class="card scroll"><table><tr><th>日付</th><th>内容</th><th class="n">pt</th></tr>
+      ${log&&log.log.length?log.log.map(g=>`<tr><td>${md(g.d)}</td><td><div class="chips">${Object.entries(g.c||{}).filter(([k,v])=>v&&L[k]).map(([k,v])=>`<span>${L[k]}${v}</span>`).join("")}${Object.entries(g.x_c||{}).map(([k,v])=>`<span class="bonus">${L[k]}${v}</span>`).join("")}${g.def?`<span class="${g.def>0?"plus":"minus"}">守備${sg(g.def)}</span>`:""}</div></td><td class="n ${g.p<0?"minus":""}"><b>${sg(g.p)}</b></td></tr>`).join(""):`<tr><td colspan="3" class="muted">まだ試合がない</td></tr>`}</table></div></div>
   </div>
-  <h2>直近の試合 <span class="en">GAME LOG</span></h2>
-  <div class="card"><table><tr><th>日付</th><th>内容</th><th class="n">得点</th></tr>
-    ${p.log.map(g=>`<tr><td>${md(g.d)}</td><td><div class="chips">${chips(g.c,g.x_c)||"—"}</div></td><td class="n ${g.p<0?"minus":""}"><b>${sg(g.p)}</b></td></tr>`).join("")}</table></div>
-  <p class="muted">${PH[p.mlbId]?`選手写真：<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(PH[p.mlbId])}" target="_blank" rel="noopener">Wikimedia Commons</a>（クリエイティブ・コモンズ等）・`:""}動画：MLB.com</p>`;
-  drawTrend(p);
-  document.querySelectorAll(".clip").forEach(el=>el.addEventListener("click",()=>{
-    if(el.dataset.mp4){el.innerHTML=`<video src="${el.dataset.mp4}" controls autoplay playsinline></video>`}
-    else if(el.dataset.url)window.open(el.dataset.url,"_blank")}));
+  <h2>年度別成績 <span class="en">CAREER</span></h2>
+  <p class="muted" style="margin-top:-4px">メジャーでの全シーズン。守備は「防いだ失点」（Baseball Savant、2016年以降）。SEAM ptは今の得点ルールで計算した値（2025年以降）。</p>
+  ${careerTable(prof&&prof[kind],kind,prof&&prof.frv,seam)||`<p class="muted">メジャーでの成績はまだない</p>`}
+  ${prof&&prof[other]&&prof[other].length&&(p.id.includes("-")||prof[other].reduce((a,r)=>a+(r.gamesPlayed||r.gamesPitched||0),0)>30)?`<h2>${other==="hit"?"打撃":"投球"}成績 <span class="en">${other==="hit"?"BATTING":"PITCHING"}</span></h2>${careerTable(prof[other],other,prof.frv,{})}`:""}
+  <p class="muted" style="margin-top:16px">成績データ：MLB Stats API・Baseball Savant。${f?`選手写真：<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}" target="_blank" rel="noopener">Wikimedia Commons</a>（作者・ライセンスはリンク先）。`:""}</p>`;
+  const bk=()=>{$("bk").innerHTML=breakdown(bkMode==="season"?cur:base,p.cat);[...$("bkSeg").children].forEach(b=>b.classList.toggle("on",b.dataset.m===bkMode))};
+  $("bkSeg").onclick=e=>{const m=e.target.dataset.m;if(!m)return;bkMode=m;bk()};bk();
+  drawTrend(log?log.days:[]);
 }
-function drawTrend(p){
-  const ds=p.days;if(!ds.length){$("trend").innerHTML='<p class="muted">まだ試合がありません</p>';return}
+function drawTrend(ds){
+  if(!ds.length){$("trend").innerHTML='<p class="muted">まだ試合がない</p>';return}
   let c=0;const cum=ds.map(([d,v])=>(c+=v,[d,c]));
-  const W=Math.min(960,$("trend").clientWidth||600),H=200,pl=44,pr=10,pt=10,pb=22;
+  const W=Math.min(1000,$("trend").clientWidth||600),H=200,pl=44,pr=10,pt=10,pb=22;
   const mx=Math.max(10,...cum.map(x=>x[1])),mn=Math.min(0,...cum.map(x=>x[1]));
   const t0=new Date(ds[0][0]).getTime(),t1=new Date(ds[ds.length-1][0]).getTime()||t0+1;
   const x=d=>pl+(W-pl-pr)*(new Date(d).getTime()-t0)/Math.max(1,t1-t0),y=v=>pt+(H-pt-pb)*(1-(v-mn)/(mx-mn));
-  let s=`<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="累計得点の推移">`;
+  let s=`<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="累計ptの推移">`;
   for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
-  const ms=[...new Set(ds.map(([d])=>d.slice(0,7)))];
-  ms.forEach(m=>{const d=ds.find(([dd])=>dd.startsWith(m))[0];s+=`<text x="${x(d)}" y="${H-6}">${+m.slice(5)}月</text>`});
+  [...new Set(ds.map(([d])=>d.slice(0,7)))].forEach(m=>{const d=ds.find(([dd])=>dd.startsWith(m))[0];s+=`<text x="${x(d)}" y="${H-6}">${+m.slice(5)}月</text>`});
   const area=`M${x(cum[0][0])},${y(mn)} `+cum.map(([d,v])=>`L${x(d)},${y(v)}`).join(" ")+` L${x(cum[cum.length-1][0])},${y(mn)} Z`;
   s+=`<path d="${area}" fill="var(--accent)" opacity=".12"/><path d="M`+cum.map(([d,v])=>`${x(d)},${y(v)}`).join(" L")+`" fill="none" stroke="var(--accent)" stroke-width="2.5"/>`;
-  const best=ds.reduce((a,b)=>b[1]>a[1]?b:a);
-  s+=`<circle cx="${x(best[0])}" cy="${y(cum.find(z=>z[0]===best[0])[1])}" r="4" fill="var(--red)"/><text x="${Math.min(W-90,x(best[0])+6)}" y="${y(cum.find(z=>z[0]===best[0])[1])-6}" style="fill:var(--red);font-weight:700">最多 ${md(best[0])} ${sg(best[1])}</text>`;
+  const best=ds.reduce((a,b)=>b[1]>a[1]?b:a),by=y(cum.find(z=>z[0]===best[0])[1]);
+  s+=`<circle cx="${x(best[0])}" cy="${by}" r="4" fill="var(--red)"/><text x="${Math.min(W-100,x(best[0])+6)}" y="${by-6}" style="fill:var(--red);font-weight:700">最多 ${md(best[0])} ${sg(best[1])}</text>`;
   $("trend").innerHTML=s+"</svg>";
 }
-boot().catch(()=>{$("app").innerHTML='<p class="muted">データを読み込めませんでした</p>'});
+boot().catch(e=>{console.error(e);$("app").innerHTML='<p class="muted">データを読み込めなかった</p>'});
 </script>
-
-
-<!--APPNAV--><nav class="appnav"><a href="../season/" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3a5 5 0 0 1-10 0V4z"/><path d="M5 5H3v1a3 3 0 0 0 3 3M19 5h2v1a3 3 0 0 1-3 3M12 12v4M8 20h8M9 16h6v4H9z"/></svg>順位表</a><a href="../season/owner.html" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>オーナー</a><a href="../draft/" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M4 10a2 2 0 0 1 0 4M20 10a2 2 0 0 0 0 4M9 12h6"/></svg>ドラフト</a><a href="../season/ranking.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>選手</a><a href="../rules.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>ルール</a></nav><!--/APPNAV-->
+<!--APPNAV--><nav class="appnav"><a href="../index.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</a><a href="../play/" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>チーム</a><a href="../play/board.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3a5 5 0 0 1-10 0V4z"/><path d="M5 5H3v1a3 3 0 0 0 3 3M19 5h2v1a3 3 0 0 1-3 3M12 12v4M8 20h8M9 16h6v4H9z"/></svg>ランキング</a><a href="../season/ranking.html" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>選手</a><a href="../rules.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>ルール</a></nav><!--/APPNAV-->
 </body>
 </html>

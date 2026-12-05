@@ -23,16 +23,25 @@ def season(sdir):
     if not files: return
     last = os.path.basename(files[-1])[:10]
     w0 = (datetime.date.fromisoformat(last) - datetime.timedelta(days=6)).isoformat()
+    logs = collections.defaultdict(list)
     acc = collections.defaultdict(lambda: {"g": 0, "c": collections.Counter(), "x_c": collections.Counter(), "b": 0, "x": 0, "d": 0, "p": 0, "w": 0, "y": 0})
     for f in files:
         d = os.path.basename(f)[:10]
         for k, v in json.load(open(f))["players"].items():
             if k not in POOL: continue
+            logs[k].append((d, v))
             a = acc[k]; a["g"] += 1; a["c"].update(v["c"]); a["x_c"].update(v.get("x_c", {}))
             a["b"] += v["b"]; a["x"] += v["x"]; a["d"] += v.get("d", 0); a["p"] += v["p"]
             if d >= w0: a["w"] += v["p"]
             if d == last: a["y"] = v["p"]
     out = {k: {"g": a["g"], "c": dict(a["c"]), "x_c": dict(a["x_c"]), **{f: r1(a[f]) for f in ("b", "x", "d", "p", "w", "y")}} for k, a in acc.items()}
+    shards = collections.defaultdict(dict)
+    for k, L in logs.items():
+        shards[int(POOL[k]["mlbId"]) % 20][k] = {"days": [[d, r1(v["p"])] for d, v in L],
+                                                "log": [{"d": d, "p": r1(v["p"]), "c": v["c"], "x_c": v.get("x_c", {}), "def": r1(v.get("d", 0))} for d, v in L[-20:]][::-1]}
+    os.makedirs(os.path.join(sdir, "logs"), exist_ok=True)
+    for i in range(20):
+        json.dump(shards.get(i, {}), open(os.path.join(sdir, "logs", f"{i}.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     json.dump({"label": last[:4], "date": last, "players": out}, open(os.path.join(sdir, "rankings.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     print(sdir, last, len(out))
 
