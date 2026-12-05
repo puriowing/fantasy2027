@@ -242,7 +242,7 @@ function collage(CR){
   $("collage").innerHTML=HERO.map((m,i)=>{const p=byM[m],c=CR.find(x=>x.mlbId===m);if(!p||!c)return"";
     const name=(p.jp||p.kana||p.name).replace(/（.*?）/,"");
     return `<div class="card ${cls[i]}"><img src="${img(c.file,i?360:720)}" alt="${esc(name)}" ${i?'loading="lazy"':""}><div class="ctag"><b>${esc(name)}</b><small>${esc(p.teamJa||"")}・昨季 ${f1(p.ref)}pt</small></div></div>`}).join("")+
-    `<div class="badge b1">誰を選んでも自由</div><div class="badge b2">合計7,000超でぜいたく税</div>`;
+    `<div class="badge b1">誰を選んでも自由</div>`;
   $("foot").innerHTML+=`<br>選手写真（Wikimedia Commons）：`+CR.map(c=>{const p=byM[c.mlbId];return `${esc(p?nm(p).replace(/（.*?）/,""):"")}／${esc(c.artist||"作者不明")}（${esc(c.license||"")}）`}).join("、");
 }
 const ST=[["B","野手"],["SP","先発"],["RP","救援"]];let stab="B";
