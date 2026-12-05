@@ -236,8 +236,8 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
   <section class="card board" data-pane="board"><h2>ドラフトボード <span class="en">BOARD</span></h2><div id="board"></div></section>
 </main>
 <div id="modal"></div>
-<script src="config.js?v=20261205a"></script>
-<script src="draft-core.js?v=20261205a"></script>
+<script src="config.js?v=20261205b"></script>
+<script src="draft-core.js?v=20261205b"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -258,7 +258,7 @@ async function api(body){
   const opt=body?{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}:{};
   const r=await fetch(API_URL+(body?"":(API_URL.includes("?")?"&":"?")+"t="+Date.now()),opt);
   const j=await r.json();
-  if(j.state)update(j.state);
+  if(j.state)update(Object.assign({cap:6800,draw:[]},j.state));
   return j;
 }
 async function act(body){
