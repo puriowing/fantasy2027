@@ -20,7 +20,7 @@ def on_roster(r, d):
 
 tname = {t["id"]: t["name"] for t in league["teams"]}
 team_day = {t["id"]: {} for t in league["teams"]}
-pl_tot = collections.defaultdict(lambda: {"p": 0, "b": 0, "x": 0, "c": collections.Counter(), "x_c": collections.Counter(), "days": {}})
+pl_tot = collections.defaultdict(lambda: {"p": 0, "b": 0, "x": 0, "d": 0, "c": collections.Counter(), "x_c": collections.Counter(), "days": {}})
 for d in dates:
     for r in league["rosters"]:
         if not on_roster(r, d): continue
@@ -28,7 +28,7 @@ for d in dates:
         team_day[r["teamId"]][d] = team_day[r["teamId"]].get(d, 0) + (pts["p"] if pts else 0)
         if pts:
             t = pl_tot[(r["teamId"], r["playerId"])]
-            t["p"] += pts["p"]; t["b"] += pts["b"]; t["x"] += pts["x"]
+            t["p"] += pts["p"]; t["b"] += pts["b"]; t["x"] += pts["x"]; t["d"] += pts.get("d", 0)
             t["c"].update(pts["c"]); t["x_c"].update(pts.get("x_c", {})); t["days"][d] = pts["p"]
 
 last = dates[-1] if dates else None
@@ -91,7 +91,7 @@ for tid in rank_now:
         p = POOL.get(r["playerId"], {"name": r["playerId"], "cat": "?"})
         players.append({"id": r["playerId"], "name": p.get("jp") or p.get("kana") or p["name"], "en": p["name"], "teamId": p.get("teamId"), "cat": p["cat"], "pos": p.get("pos"),
                         "team": p.get("team", ""), "round": r.get("round"), "slot": r.get("slot"), "from": r["from"], "to": r["to"],
-                        "total": round(t["p"], 1) if t else 0, "base": round(t["b"], 1) if t else 0, "bonus": round(t["x"], 1) if t else 0,
+                        "total": round(t["p"], 1) if t else 0, "base": round(t["b"], 1) if t else 0, "bonus": round(t["x"], 1) if t else 0, "defense": round(t["d"], 1) if t else 0,
                         "c": dict(t["c"]) if t else {}, "x_c": dict(t["x_c"]) if t else {},
                         "yesterday": round(t["days"].get(last, 0), 1) if t else 0,
                         "byMonth": {m: round(sum(v for d, v in t["days"].items() if d.startswith(m)), 1) for m in sorted({d[:7] for d in t["days"]})} if t else {},
@@ -167,11 +167,11 @@ for tm in teams:
         t = pl_tot.get((tm["id"], pl["id"]))
         P = POOL.get(pl["id"], {})
         ds = sorted(t["days"]) if t else []
-        pdet[pl["id"]] = {**{k: pl[k] for k in ("id", "name", "en", "teamId", "cat", "slot", "round", "from", "to", "total", "base", "bonus", "c", "x_c", "ref", "find", "byMonth", "week", "yesterday")},
+        pdet[pl["id"]] = {**{k: pl[k] for k in ("id", "name", "en", "teamId", "cat", "slot", "round", "from", "to", "total", "base", "bonus", "defense", "c", "x_c", "ref", "find", "byMonth", "week", "yesterday")},
                           "mlbId": P.get("mlbId") or pl["id"].split("-")[0], "teamJa": P.get("teamJa"), "elig": P.get("elig"),
                           "owner": tm["name"], "ownerId": tm["id"],
                           "days": [[d, round(t["days"][d], 1)] for d in ds],
-                          "log": [{"d": d, "p": days[d][pl["id"]]["p"], "c": days[d][pl["id"]]["c"], "x_c": days[d][pl["id"]].get("x_c", {})} for d in ds[-15:]][::-1]}
+                          "log": [{"d": d, "p": days[d][pl["id"]]["p"], "c": days[d][pl["id"]]["c"], "x_c": days[d][pl["id"]].get("x_c", {}), "def": days[d][pl["id"]].get("d", 0)} for d in ds[-15:]][::-1]}
 json.dump(pdet, open(os.path.join(SDIR, "players.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 
 out = {"league": league["league"], "updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),

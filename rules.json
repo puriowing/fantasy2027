@@ -50,6 +50,10 @@
       "maxXBA": 0.15
     }
   },
+  "fielding": {
+    "pointsPerRun": 4,
+    "source": "Baseball Savant Fielding Run Value"
+  },
   "roster": {
     "C": 1,
     "1B": 1,

@@ -121,6 +121,42 @@ def compute_day(date, events=None):
     return out
 
 
+def apply_defense(latest):
+    sys.path.insert(0, ROOT)
+    from fetch_frv import frv
+    try:
+        cur = frv(latest[:4])
+    except Exception as e:
+        print("frv skipped", e); return
+    ppr = R["fielding"]["pointsPerRun"]
+    led_p = os.path.join(OUT_DIR, "defense.json")
+    led = json.load(open(led_p)) if os.path.exists(led_p) else {}
+    led.pop(latest, None)
+    done = {}
+    for day in led.values():
+        for k, v in day.items(): done[k] = done.get(k, 0) + v
+    f = os.path.join(OUT_DIR, "daily", f"{latest}.json")
+    if os.path.exists(f):
+        players = json.load(open(f))["players"]
+        today = {}
+        for k, v in players.items():
+            if "-" in k or CAT.get(int(k), "B") != "B" or not k.isdigit(): continue
+            if set(v["c"]) & {"out", "earnedRun", "p_strikeOut", "p_walk", "hit", "win", "save", "hold"}: continue
+            dd = round(cur.get(int(k), 0) * ppr - done.get(k, 0), 2)
+            if dd: today[k] = dd
+        led[latest] = today
+    json.dump(led, open(led_p, "w"), separators=(",", ":"))
+    for day, m in led.items():
+        f = os.path.join(OUT_DIR, "daily", f"{day}.json")
+        if not os.path.exists(f): continue
+        o = json.load(open(f))
+        for k, v in o["players"].items():
+            v["d"] = m.get(k, 0); v["p"] = round(v["b"] + v["x"] + v["d"], 2)
+            if not v["d"]: del v["d"]
+        json.dump(o, open(f, "w"), separators=(",", ":"))
+    print("defense", latest, len(led.get(latest, {})), "players")
+
+
 def dates(a, b):
     d, e = datetime.date.fromisoformat(a), datetime.date.fromisoformat(b)
     while d <= e:
@@ -136,3 +172,4 @@ if __name__ == "__main__":
     for d in targets:
         r = compute_day(d)
         print(d, r["games"], "games", len(r["players"]), "players", flush=True)
+    apply_defense(targets[-1])
