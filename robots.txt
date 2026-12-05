@@ -1,2 +1,5 @@
 User-agent: *
-Disallow: /
+Disallow: /draft/
+Disallow: /season/index.html
+Disallow: /season/owner.html
+Disallow: /season/player.html
