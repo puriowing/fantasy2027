@@ -160,6 +160,20 @@ if last:
                      "x_c": v.get("x_c", {}), "owner": tname[o[0]["teamId"]]})
         if len(yest) >= 8: break
 
+
+pdet = {}
+for tm in teams:
+    for pl in tm["players"]:
+        t = pl_tot.get((tm["id"], pl["id"]))
+        P = POOL.get(pl["id"], {})
+        ds = sorted(t["days"]) if t else []
+        pdet[pl["id"]] = {**{k: pl[k] for k in ("id", "name", "en", "teamId", "cat", "slot", "round", "from", "to", "total", "base", "bonus", "c", "x_c", "ref", "find", "byMonth", "week", "yesterday")},
+                          "mlbId": P.get("mlbId") or pl["id"].split("-")[0], "teamJa": P.get("teamJa"), "elig": P.get("elig"),
+                          "owner": tm["name"], "ownerId": tm["id"],
+                          "days": [[d, round(t["days"][d], 1)] for d in ds],
+                          "log": [{"d": d, "p": days[d][pl["id"]]["p"], "c": days[d][pl["id"]]["c"], "x_c": days[d][pl["id"]].get("x_c", {})} for d in ds[-15:]][::-1]}
+json.dump(pdet, open(os.path.join(SDIR, "players.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+
 out = {"league": league["league"], "updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),
        "lastDate": last, "weekFrom": week_start, "month": month, "rules": json.load(open(os.path.join(ROOT, "rules.json"))),
        "teams": teams, "series": series, "monthly": monthly, "weeks": weeks, "yesterday": yest,

@@ -39,8 +39,20 @@ svg text{fill:var(--sub);font-size:11px}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;margin-top:6px}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .hide-sm{}
+.recap p{margin:4px 0;font-size:15px}
+.recap p:first-child{font-weight:700}
+a.pl{color:inherit;text-decoration:none;border-bottom:1px dotted var(--sub)}
+.scenes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}
+.scene{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)}
+.scene .clip{position:relative;aspect-ratio:16/9;background:#000;cursor:pointer}
+.scene .clip img,.scene .clip video{width:100%;height:100%;object-fit:cover;display:block}
+.scene .clip i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(200,16,46,.92)}
+.scene .clip i::after{content:"";position:absolute;left:17px;top:12px;border-left:14px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent}
+.scene .tx{padding:8px 10px;font-size:13px}
+.scene .face{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:center 20%;background:#fff;float:left;margin-right:8px}
 @media(max-width:700px){.grid2{grid-template-columns:1fr}.hide-sm{display:none}th,td{padding:7px 4px}}
 </style>
+
 
 
 
@@ -131,6 +143,9 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
 <nav class="subnav"><div class="in"><a href="../season/" class="on">順位表</a><a href="../season/owner.html" class="">オーナー</a><a href="../draft/" class="">ドラフト</a><a href="../index.html" class="">得点ルール</a></div></nav>
 <main>
 
+<div id="recapWrap" style="display:none"><h2>昨日のまとめ <span class="en">DAILY RECAP</span></h2>
+<div class="card recap"><div id="recapDate" class="muted"></div><div id="recap"></div><div class="scenes" id="scenes"></div></div></div>
+
 <h2>順位表 <span class="en">STANDINGS</span></h2>
 <div class="card"><table id="stand"></table></div>
 <p class="muted">行をタップすると選手ごとの得点を表示する。チーム名からオーナーページへ移動する。合計は、選手の得点からぜいたく税を引き、掘り出し物ボーナスを足した点数。</p>
@@ -164,15 +179,26 @@ const chips=(c,x)=>Object.entries(c||{}).filter(([k,v])=>v&&L[k]).map(([k,v])=>`
 let D,open=null;
 const src=new URLSearchParams(location.search).get("data")||"../data/season/standings.json";
 const load=u=>fetch(u+"?t="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});
-load(src).then(d=>{D=d;render()}).catch(()=>load("../data/season2025/standings.json").then(d=>{D=d;render();$("upd").textContent="開幕前のため、2025年の指名を今の得点ルールで再集計した結果を表示中"})).catch(()=>{$("upd").textContent="データを読み込めませんでした"});
+let BASE=src.replace(/standings\.json$/,"");
+const plink=(id,name,owned=true)=>owned?`<a class="pl" href="player.html?id=${encodeURIComponent(id)}${new URLSearchParams(location.search).get("data")?"&data="+encodeURIComponent(src):""}">${esc(name)}</a>`:esc(name);
+let PH={};
+const FACE=m=>{m=String(m).split("-")[0];return PH[m]?"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(PH[m])+"?width=120":`https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_96,q_auto:best/v1/people/${m}/headshot/67/current`};
+function recap(){fetch("../data/photos.json").then(r=>r.json()).then(j=>{PH=j}).catch(()=>{}).then(()=>load(BASE+"highlights.json")).then(h=>{
+  if(!h||h.date!==D.lastDate||!h.summary.length)return;
+  $("recapWrap").style.display="";$("recapDate").textContent=md(h.date)+"（現地）の試合から";
+  $("recap").innerHTML=h.summary.map(t=>`<p>${esc(t)}</p>`).join("");
+  $("scenes").innerHTML=h.scenes.map(s=>`<div class="scene">${s.clip?`<div class="clip" data-mp4="${esc(s.clip.mp4||"")}"><img src="${esc(s.clip.thumb||"")}" alt="" loading="lazy"><i></i></div>`:""}<div class="tx"><img class="face" src="${FACE(s.id)}" alt="">${logo(s.teamId,"sm")}<b>${plink(s.id,s.name)}</b> <span class="muted">${esc(s.owner)}</span><div>${esc(s.text)}</div></div></div>`).join("");
+  document.querySelectorAll(".scene .clip").forEach(el=>el.addEventListener("click",()=>{if(el.dataset.mp4)el.innerHTML=`<video src="${el.dataset.mp4}" controls autoplay playsinline></video>`}));
+}).catch(()=>{})}
+load(src).then(d=>{D=d;render();recap()}).catch(()=>load("../data/season2025/standings.json").then(d=>{BASE="../data/season2025/";D=d;render();recap();$("upd").textContent="開幕前のため、2025年の指名を今の得点ルールで再集計した結果を表示中"})).catch(()=>{$("upd").textContent="データを読み込めませんでした"});
 
 function render(){
   $("league").textContent=D.league;
   $("upd").textContent=D.lastDate?`${md(D.lastDate)}（現地）の試合まで反映・更新 ${D.updated}`:"まだ試合がありません";
   drawStand();drawChart();
   const tcol=Object.fromEntries(D.teams.map((t,i)=>[t.name,COLORS[D.teams.findIndex(x=>x.id===t.id)%8]]));
-  $("yest").innerHTML=D.yesterday.map(p=>`<li><span class="cat ${p.cat}">${CN[p.cat]}</span>${logo(p.teamId,"sm")}<b>${esc(p.name)}</b> <span class="muted">${esc(p.owner)}</span><b style="float:right">${f1(p.points)}</b><div class="chips">${chips(p.c,p.x_c)}</div></li>`).join("")||`<li class="muted">なし</li>`;
-  $("wtop").innerHTML=D.weekTop.map(p=>`<li><span class="cat ${p.cat}">${CN[p.cat]}</span>${logo(p.teamId,"sm")}<b>${esc(p.name)}</b> <span class="muted">${p.owner?esc(p.owner):"指名なし"}</span><b style="float:right">${f1(p.points)}</b></li>`).join("");
+  $("yest").innerHTML=D.yesterday.map(p=>`<li><span class="cat ${p.cat}">${CN[p.cat]}</span>${logo(p.teamId,"sm")}<b>${plink(p.id,p.name)}</b> <span class="muted">${esc(p.owner)}</span><b style="float:right">${f1(p.points)}</b><div class="chips">${chips(p.c,p.x_c)}</div></li>`).join("")||`<li class="muted">なし</li>`;
+  $("wtop").innerHTML=D.weekTop.map(p=>`<li><span class="cat ${p.cat}">${CN[p.cat]}</span>${logo(p.teamId,"sm")}<b>${plink(p.id,p.name,!!p.owner)}</b> <span class="muted">${p.owner?esc(p.owner):"指名なし"}</span><b style="float:right">${f1(p.points)}</b></li>`).join("");
   const tn=Object.fromEntries(D.teams.map(t=>[t.id,t.name]));
   $("monthly").innerHTML=D.monthly.slice().reverse().map(m=>`<li>${+m.month.slice(5)}月 ${m.done?"🏆":"<span class='muted'>首位</span>"} <b>${esc(tn[m.teamId])}</b><span style="float:right">${f1(m.points)}</span></li>`).join("");
   $("weeks").innerHTML=D.weeks.slice().reverse().slice(0,8).map(w=>`<li><span class="muted">${md(w.from)}〜${md(w.to)}</span> <span class="cat ${w.cat}">${CN[w.cat]}</span>${logo(w.teamId,"sm")}<b>${esc(w.name)}</b> <span class="muted">${w.owner?esc(w.owner):"指名なし"}</span><span style="float:right">${f1(w.points)}</span></li>`).join("");
@@ -187,7 +213,7 @@ function drawStand(){
   $("stand").innerHTML=h;
 }
 function roster(t){
-  return `<table><tr><th>選手</th><th class="n">合計</th><th class="n">首位差</th><th class="n">昨日</th><th class="n hide-sm">7日</th></tr>`+t.players.map(p=>`<tr><td><span class="cat ${p.cat}">${SN[p.slot]||CN[p.cat]||""}</span>${logo(p.teamId,"sm")}${esc(p.name)}${p.to?` <span class="muted">（〜${md(p.to)}）</span>`:""}${p.from!==t.players[0].from&&p.from>D.series.dates[0]?` <span class="muted">（${md(p.from)}〜）</span>`:""}
+  return `<table><tr><th>選手</th><th class="n">合計</th><th class="n">首位差</th><th class="n">昨日</th><th class="n hide-sm">7日</th></tr>`+t.players.map(p=>`<tr><td><span class="cat ${p.cat}">${SN[p.slot]||CN[p.cat]||""}</span>${logo(p.teamId,"sm")}${plink(p.id,p.name)}${p.to?` <span class="muted">（〜${md(p.to)}）</span>`:""}${p.from!==t.players[0].from&&p.from>D.series.dates[0]?` <span class="muted">（${md(p.from)}〜）</span>`:""}
   <div class="chips">${chips(p.c,p.x_c)}</div></td><td class="n"><b>${f1(p.total)}</b>${p.find?`<div style="color:var(--up);font-size:11px">掘出+${f1(p.find)}</div>`:""}</td><td class="n">${p.yesterday?f1(p.yesterday):""}</td><td class="n hide-sm">${p.week?f1(p.week):""}</td></tr>`).join("")+`</table>`;
 }
 function drawChart(){
@@ -208,6 +234,7 @@ function drawChart(){
 $("stand").onclick=e=>{const tr=e.target.closest("tr.team");if(!tr)return;open=open===tr.dataset.id?null:tr.dataset.id;drawStand();drawChart()};
 addEventListener("resize",()=>D&&drawChart());
 </script>
+
 
 <!--APPNAV--><nav class="appnav"><a href="../season/" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3a5 5 0 0 1-10 0V4z"/><path d="M5 5H3v1a3 3 0 0 0 3 3M19 5h2v1a3 3 0 0 1-3 3M12 12v4M8 20h8M9 16h6v4H9z"/></svg>順位表</a><a href="../season/owner.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>オーナー</a><a href="../draft/" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M4 10a2 2 0 0 1 0 4M20 10a2 2 0 0 0 0 4M9 12h6"/></svg>ドラフト</a><a href="../index.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>ルール</a></nav><!--/APPNAV-->
 </body>
