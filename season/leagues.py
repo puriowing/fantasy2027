@@ -2,7 +2,7 @@ import json, os, re, subprocess, sys, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDIR = os.environ.get("SEASON_DIR", os.path.join(ROOT, "data", "season"))
-START = os.environ.get("SEASON_START", "2027-03-25")
+START = os.environ.get("SEASON_START", "2027-03-24")
 API = os.environ.get("API_URL") or re.search(r'"(https://script\.google\.com/[^"]+)"', open(os.path.join(ROOT, "draft", "config.js")).read()).group(1)
 POOL = {p["id"]: p for p in json.load(open(os.path.join(ROOT, "draft", "players.json")))}
 

@@ -7,7 +7,7 @@ const sg=v=>(v>0?"+":"")+f1(v);
 const load=u=>fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});
 const Q=new URLSearchParams(location.search);
 const DEMO=Q.get("demo")==="1"||!window.API_URL;
-const LOCK=Date.parse("2027-03-25T16:00:00Z");
+const LOCK=Date.parse("2027-03-24T15:00:00Z");
 const CN={B:"野手",SP:"先発",RP:"救援"};
 const nm=p=>p?(p.jp||p.kana||p.name):"";
 let PH={},POOL={},POOLS=[];

@@ -1,70 +1,76 @@
 {
-  "batting": {
-    "single": 1,
-    "double": 2,
-    "triple": 3,
-    "homeRun": 4,
-    "run": 1,
-    "rbi": 1,
-    "walk": 1,
-    "hitByPitch": 1,
-    "stolenBase": 2,
-    "caughtStealing": -1,
-    "strikeOut": -0.5
+ "batting": {
+  "single": 1,
+  "double": 2,
+  "triple": 3,
+  "homeRun": 4,
+  "run": 1,
+  "rbi": 1,
+  "walk": 1,
+  "hitByPitch": 1,
+  "stolenBase": 2,
+  "caughtStealing": -1,
+  "strikeOut": -0.5
+ },
+ "pitching": {
+  "out": 1.0,
+  "strikeOut": 1,
+  "win": 5,
+  "save": 5,
+  "hold": 5,
+  "blownSave": -3,
+  "qualityStart": 5,
+  "earnedRun": -2,
+  "hit": -1,
+  "walk": -1,
+  "hitBatsman": -1
+ },
+ "statcastBonus": {
+  "longHomeRun": {
+   "points": 3,
+   "minDistanceFt": 440
   },
-  "pitching": {
-    "out": 1.0,
-    "strikeOut": 1,
-    "win": 5,
-    "save": 5,
-    "hold": 5,
-    "blownSave": -3,
-    "qualityStart": 5,
-    "earnedRun": -2,
-    "hit": -1,
-    "walk": -1,
-    "hitBatsman": -1
+  "hardHit": {
+   "points": 1,
+   "minExitVeloMph": 110
   },
-  "statcastBonus": {
-    "longHomeRun": {
-      "points": 3,
-      "minDistanceFt": 440
-    },
-    "hardHit": {
-      "points": 1,
-      "minExitVeloMph": 110
-    },
-    "infieldSingle": {
-      "points": 0.5
-    },
-    "highHeatStrikeout": {
-      "points": 0.5,
-      "minPitchMph": 100
-    },
-    "unluckyOut": {
-      "points": 1,
-      "minXBA": 0.7
-    },
-    "unluckyHitAllowed": {
-      "points": 1,
-      "maxXBA": 0.15
-    }
+  "infieldSingle": {
+   "points": 0.5
   },
-  "fielding": {
-    "pointsPerRun": 4,
-    "source": "Baseball Savant Fielding Run Value"
+  "highHeatStrikeout": {
+   "points": 0.5,
+   "minPitchMph": 100
   },
-  "roster": {
-    "C": 1,
-    "1B": 1,
-    "2B": 1,
-    "3B": 1,
-    "SS": 1,
-    "OF": 3,
-    "DH": 1,
-    "SP": 3,
-    "RP": 3
+  "unluckyOut": {
+   "points": 1,
+   "minXBA": 0.7
   },
-  "starterRule": "前年の登板のうち先発が半分以上なら先発投手（前年登板がなければ当年で判定）",
-  "twoWayRule": "二刀流の選手は打者と投手を別々の選手として指名する"
+  "unluckyHitAllowed": {
+   "points": 1,
+   "maxXBA": 0.15
+  }
+ },
+ "fielding": {
+  "pointsPerRun": 4,
+  "source": "Baseball Savant Fielding Run Value"
+ },
+ "roster": {
+  "C": 1,
+  "1B": 1,
+  "2B": 1,
+  "3B": 1,
+  "SS": 1,
+  "OF": 3,
+  "DH": 1,
+  "SP": 3,
+  "RP": 3
+ },
+ "starterRule": "前年の登板のうち先発が半分以上なら先発投手（前年登板がなければ当年で判定）",
+ "twoWayRule": "二刀流の選手は打者と投手を別々の選手として指名する",
+ "season": {
+  "year": 2027,
+  "start": "2027-03-24",
+  "entryLock": "2027-03-24T15:00:00Z",
+  "note": "entryLock は日本時間 3/25 0:00（開幕戦の前）"
+ }
 }

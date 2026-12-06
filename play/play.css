@@ -33,3 +33,7 @@ main{max-width:1160px;margin:0 auto;padding:16px 16px 72px}
 
 .pl .plink{display:block;font-weight:800;color:inherit;text-decoration:underline;text-decoration-color:rgba(127,127,127,.45);text-underline-offset:3px}
 .pl .plink:hover{color:var(--red,#e11d48)}
+
+.legal{margin:26px 0 0;font-size:11px;color:var(--sub,#5b6b82);line-height:1.8}.legal a{color:inherit;font-weight:700}
+.newb{font-style:normal;margin-left:6px;padding:1px 6px;border-radius:999px;background:#e8b10c;color:#111;font-size:10px;font-weight:800}
+.lockline{margin-top:6px!important;font-size:12px!important;color:#ffd166!important;font-weight:700}

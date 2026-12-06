@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>全国ランキング｜SEAM</title>
 <meta name="description" content="SEAMオープンの全国ランキング。">
-<link rel="stylesheet" href="play.css?v=20261206b">
+<link rel="stylesheet" href="play.css?v=20261206c">
 <style>
 .hero h1{margin:2px 0 0;font-size:34px;line-height:1.05;font-weight:800;font-family:"Barlow Condensed","Noto Sans JP",sans-serif;color:#fff}
 .hero p{margin:6px 0 0;color:#c7d3e6;font-size:13px}
@@ -53,6 +53,7 @@ td .rk{font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:18px}
 .empty{padding:28px 16px;text-align:center}
 @media(max-width:860px){.grid{grid-template-columns:1fr}.hide-s{display:none}.podium{gap:6px}.pod .pt{font-size:20px}.pod .rk{font-size:30px}}
 </style>
+
 
 <!--THEME--><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="../icons/favicon-32.png"><meta name="theme-color" content="#041E42"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SEAM"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet"><style>:root{--bg:#eef1f5;--card:#fff;--ink:#0b1a2e;--sub:#5a6a80;--line:#dce2ea;--accent:#041e42;--navy:#041e42;--navy2:#0c2c56;--red:#c8102e;--B:#1d4f9a;--SP:#c8102e;--RP:#007a68;--bat:#1d4f9a;--sp:#c8102e;--rp:#007a68;--hl:#f3f6fb;--me:#fff3f4;--bonus:#b26b00;--up:#0f7b3f;--down:#c8102e;--thead:#f4f6f9}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#06101d;--card:#0e1b2d;--ink:#e9eef5;--sub:#93a2b6;--line:#1f3049;--accent:#7fb0ff;--navy:#020b17;--navy2:#0a1a30;--red:#ff4d63;--B:#6fa2ff;--SP:#ff6b7d;--RP:#3fd0b5;--bat:#6fa2ff;--sp:#ff6b7d;--rp:#3fd0b5;--hl:#13243b;--me:#2a1420;--bonus:#f2b443;--up:#4ade80;--down:#ff6b7d;--thead:#0a1626}}
@@ -155,6 +156,7 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
   </div>
 </div>
 <p class="muted" style="margin-top:12px">合計＝選手の得点の合計＋掘り出し物ボーナス−ぜいたく税。得点は毎朝更新する。<a href="index.html">自分のチームを作る</a></p>
+<p class="legal"><a href="../about.html">利用規約・プライバシー・お問い合わせ</a>　SEAMはMLBおよび各球団とは関係のない非公式のファン企画です。</p>
 </main>
 <script src="../draft/config.js?v=20261206a"></script>
 <script src="pub-core.js?v=20261206a"></script>
@@ -176,7 +178,7 @@ function podium(){
 function table(){
   const q=$("q").value.trim().toLowerCase(),xs=E.filter(e=>!q||e.name.toLowerCase().includes(q));
   $("cnt").textContent=`${f0(E.length)}チーム`;
-  if(!E.length){$("tbl").innerHTML=`<tr><td class="empty">まだ参加チームがいない。<br><a class="btn red" href="index.html" style="margin-top:10px">最初のチームを作る</a></td></tr>`;return}
+  if(!E.length){$("tbl").innerHTML=`<tr><td class="empty">まだ参加者がいない。<br><a class="btn red" href="index.html" style="margin-top:10px">最初のチームを作る</a></td></tr>`;return}
   let h=`<tr><th class="n">順位</th><th>ニックネーム</th><th class="n">合計</th><th class="n hide-s">昨日</th><th class="n hide-s">掘り出し物</th><th class="n hide-s">ぜいたく税</th><th class="hide-s">主力</th></tr>`;
   for(const e of xs.slice(0,300))h+=`<tr class="e ${ME&&ME.id===e.id?"mine":""}" data-id="${e.id}"><td class="n"><span class="rk">${e.rank}</span></td><td>${esc(e.name)}${ME&&ME.id===e.id?' <span class="cat SP">YOU</span>':""}</td><td class="n"><b>${f1(e.sc.total)}</b></td><td class="n hide-s">${S&&!S.fallback?sg(e.yd):"-"}</td><td class="n hide-s plus">${e.sc.bonus?"+"+f1(e.sc.bonus):"0.0"}</td><td class="n hide-s ${e.sc.tax?"minus":""}">${e.sc.tax?"−"+f1(e.sc.tax):"0.0"}</td><td class="hide-s"><span class="faces" style="display:flex">${faces(e,5)}</span></td></tr>`;
   $("tbl").innerHTML=h;
@@ -211,6 +213,7 @@ $("q").oninput=table;
   podium();table();pop();if(openId)detail(openId);
 })();
 </script>
+
 
 <!--APPNAV--><nav class="appnav"><a href="../index.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</a><a href="../play/" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>チーム</a><a href="../play/board.html" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3a5 5 0 0 1-10 0V4z"/><path d="M5 5H3v1a3 3 0 0 0 3 3M19 5h2v1a3 3 0 0 1-3 3M12 12v4M8 20h8M9 16h6v4H9z"/></svg>ランキング</a><a href="../season/ranking.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>選手</a><a href="../rules.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>ルール</a></nav><!--/APPNAV-->
 </body>

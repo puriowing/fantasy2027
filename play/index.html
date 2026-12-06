@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>チームを作る｜SEAM</title>
 <meta name="description" content="MLBの選手15人を自由に選んでチームを作る、無料のファンタジーベースボール。">
-<link rel="stylesheet" href="play.css?v=20261206b">
+<link rel="stylesheet" href="play.css?v=20261206c">
 <style>
 .top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end}
 .top h1{margin:2px 0 0;font-size:34px;line-height:1.05;font-weight:800;font-family:"Barlow Condensed","Noto Sans JP",sans-serif;color:#fff}
@@ -66,6 +66,7 @@
 @media(max-width:860px){.layout{grid-template-columns:1fr}.list{max-height:none}.top{grid-template-columns:1fr}.count{justify-content:flex-start}}
 @media(max-width:420px){.slot .av{width:48px;height:48px}.top h1{font-size:28px}}
 </style>
+
 
 <!--THEME--><link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="../icons/favicon-32.png"><meta name="theme-color" content="#041E42"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="SEAM"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet"><style>:root{--bg:#eef1f5;--card:#fff;--ink:#0b1a2e;--sub:#5a6a80;--line:#dce2ea;--accent:#041e42;--navy:#041e42;--navy2:#0c2c56;--red:#c8102e;--B:#1d4f9a;--SP:#c8102e;--RP:#007a68;--bat:#1d4f9a;--sp:#c8102e;--rp:#007a68;--hl:#f3f6fb;--me:#fff3f4;--bonus:#b26b00;--up:#0f7b3f;--down:#c8102e;--thead:#f4f6f9}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#06101d;--card:#0e1b2d;--ink:#e9eef5;--sub:#93a2b6;--line:#1f3049;--accent:#7fb0ff;--navy:#020b17;--navy2:#0a1a30;--red:#ff4d63;--B:#6fa2ff;--SP:#ff6b7d;--RP:#3fd0b5;--bat:#6fa2ff;--sp:#ff6b7d;--rp:#3fd0b5;--hl:#13243b;--me:#2a1420;--bonus:#f2b443;--up:#4ade80;--down:#ff6b7d;--thead:#0a1626}}
@@ -153,8 +154,8 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
 <section class="stage"><div class="in">
   <div class="top">
     <div><div class="kicker">SEAM OPEN 2027</div><h1>好きな15人で、<br>全国のファンと勝負。</h1>
-      <p>選手は誰を選んでも自由。ただし昨季ptの合計が<b id="capTxt">7,000</b>を超えると、超えた分にぜいたく税がかかる。</p></div>
-    <div class="count"><div><b id="cDays">-</b><span>締切まで（日）</span></div><div><b id="cEntries">-</b><span>参加チーム</span></div></div>
+      <p>選手は誰を選んでも自由。ただし昨季ptの合計が<b id="capTxt">7,000</b>を超えると、超えた分にぜいたく税がかかる。</p><p class="lockline" id="lockTxt"></p></div>
+    <div class="count"><div><b id="cDays">-</b><span>締切まで（日）</span></div><div><b id="cEntries">-</b><span>参加人数</span></div></div>
   </div>
   <div class="gauge">
     <div class="head"><div><span class="muted" style="color:#9fb3cf">昨季ptの合計</span><div class="sum"><span id="gSum">0.0</span><small>/ 基準 7,000</small></div></div><div class="tax" id="gTax">ぜいたく税 0点</div></div>
@@ -182,6 +183,7 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
     <div class="list" id="list" style="margin-top:8px"></div>
   </section>
 </div>
+<p class="legal"><a href="../about.html">利用規約・プライバシー・お問い合わせ</a>　SEAMはMLBおよび各球団とは関係のない非公式のファン企画です。</p>
 </main>
 <div class="modal" id="mSave" hidden><div class="box">
   <h3 id="mTitle">エントリーする</h3>
@@ -234,7 +236,7 @@ function renderList(){
   $("pickTitle").textContent=`${SN[slot]}の枠に入れる選手`;
   $("pickCount").textContent=`${xs.length}人`;
   $("list").innerHTML=xs.slice(0,150).map(p=>{const pos=p.cat==="B"?(p.elig||[]).concat("DH").join("・"):CN[p.cat];
-    return `<div class="pl ${inR.has(p.id)?"in":""}" data-id="${p.id}">${avatar(p,"av",120)}<div class="meta"><a class="plink" href="../season/player.html?id=${encodeURIComponent(p.id)}" title="選手の詳細を見る">${esc(nm(p))}</a><span>${esc(p.teamJa||p.team)}・${esc(pos)}</span></div><div class="ref"><b>${f1(p.ref)}</b><span>昨季pt</span></div><button class="plus" aria-label="入れる">＋</button></div>`}).join("")||`<p class="muted" style="padding:12px">該当する選手がいない</p>`;
+    return `<div class="pl ${inR.has(p.id)?"in":""}" data-id="${p.id}">${avatar(p,"av",120)}<div class="meta"><a class="plink" href="../season/player.html?id=${encodeURIComponent(p.id)}" title="選手の詳細を見る">${esc(nm(p))}</a><span>${esc(p.teamJa||p.team)}・${esc(pos)}${p.new?`<em class="newb">新加入</em>`:""}</span></div><div class="ref"><b>${f1(p.ref)}</b><span>昨季pt</span></div><button class="plus" aria-label="入れる">＋</button></div>`}).join("")||`<p class="muted" style="padding:12px">該当する選手がいない</p>`;
 }
 function nextEmpty(from){for(let k=0;k<15;k++){const i=(from+k)%15;if(!roster[i])return i}return from}
 $("slots").onclick=e=>{const rm=e.target.closest("[data-rm]");if(rm){roster[+rm.dataset.rm]=null;sel=+rm.dataset.rm;renderSlots();renderList();return}
@@ -253,7 +255,7 @@ $("auto").onclick=()=>{
     const p=c[Math.floor(Math.random()*Math.min(4,c.length))];roster[i]=p.id;used.add(p.id);left-=p.ref});
   toast("基準7,000に近づくように空き枠を埋めた");renderSlots();renderList()};
 function openModal(m){mode=m;$("mSave").hidden=false;$("mTitle").textContent=m==="login"?"登録済みのチームを呼び出す":(me?"変更を保存":"エントリーする");
-  $("mLead").textContent=m==="login"?"エントリーしたときのニックネームと暗証番号を入れる。":"ニックネームと4桁の暗証番号を決める。あとでチームを変えるときに使う。";
+  $("mLead").textContent=m==="login"?"エントリーしたときのニックネームと暗証番号を入れる。":"ニックネームと4桁の暗証番号を決める。あとでチームを変えるときに使う。エントリーすると利用規約に同意したものとみなします。";
   $("mGo").textContent=m==="login"?"呼び出す":(me?"保存する":"エントリーする");$("mName").value=me?me.name:"";$("mName").disabled=!!me&&m!=="login";$("mPin").value="";setTimeout(()=>($("mName").disabled?$("mPin"):$("mName")).focus(),50)}
 $("save").onclick=()=>openModal("save");$("loginBtn").onclick=()=>openModal("login");
 $("mSave").onclick=e=>{if(e.target===$("mSave")||e.target.dataset.close!==undefined)$("mSave").hidden=true};
@@ -275,11 +277,12 @@ $("mGo").onclick=async()=>{
   if(DEMO)$("demoBanner").hidden=false;
   await loadBase();
   roster=roster.map(id=>POOL[id]?id:null);
-  const d=daysLeft();$("cDays").textContent=d;
+  const d=daysLeft();$("cDays").textContent=d;const LD=new Date(LOCK);$("lockTxt").textContent=`エントリー締切：日本時間 ${LD.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"})}（開幕戦の前）。締切後はチームを変更できない。`;
   sel=nextEmpty(0);renderSlots();renderList();
   try{const L=await apiList();$("cEntries").textContent=f0(L.entries.length)}catch(e){$("cEntries").textContent="-"}
 })();
 </script>
+
 
 <!--APPNAV--><nav class="appnav"><a href="../index.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</a><a href="../play/" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>チーム</a><a href="../play/board.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3a5 5 0 0 1-10 0V4z"/><path d="M5 5H3v1a3 3 0 0 0 3 3M19 5h2v1a3 3 0 0 1-3 3M12 12v4M8 20h8M9 16h6v4H9z"/></svg>ランキング</a><a href="../season/ranking.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>選手</a><a href="../rules.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>ルール</a></nav><!--/APPNAV-->
 </body>
