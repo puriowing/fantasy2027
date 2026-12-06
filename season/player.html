@@ -139,6 +139,7 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
 <header class="topbar"><div class="in"><div class="mark"><a href="../index.html" aria-label="SEAMトップ"><img src="../icons/icon.svg" alt="SEAM"></a></div><div class="grow"><div class="kick">SEAM · Player</div><h1 id="ttl">選手</h1><p class="lead" id="upd"></p></div></div></header>
 <nav class="subnav"><div class="in"><a href="../index.html">ホーム</a><a href="../play/">チームを作る</a><a href="../play/board.html">全国ランキング</a><a href="../season/ranking.html" class="on">選手</a><a href="../rules.html">ルール</a><a href="../season/" class="alt">仲間内リーグ →</a></div></nav>
 <main id="app"><p class="muted">読み込み中…</p></main>
+<script src="../league.js?v=20261206a"></script>
 <script src="../draft/config.js?v=20261206b"></script>
 <script>
 "use strict";
@@ -172,11 +173,11 @@ async function boot(){
   if(!p){$("app").innerHTML=`<p>選手が見つかりませんでした。<a href="ranking.html">選手ランキングへ</a></p>`;return}
   let sdir="../data/season/",fallback=false,S=null;
   try{S=await load(sdir+"rankings.json")}catch(e){sdir="../data/season2025/";fallback=true;try{S=await load(sdir+"rankings.json")}catch(e2){}}
-  const shard=Number(p.mlbId)%20;
+  const shard=Number(p.mlbId)%20;const ownDir=fallback?((!SeamLG.id||SeamLG.id==="main")?sdir:null):SeamLG.dir("../");
   const [prof,logs,lg,s25,ent]=await Promise.all([
     load(`../data/players/${p.mlbId}.json`).catch(()=>null),
     load(`${sdir}logs/${shard}.json`).catch(()=>({})),
-    load(sdir+"players.json").catch(()=>({})),
+    ownDir?load(ownDir+"players.json").catch(()=>({})):Promise.resolve({}),
     fallback?Promise.resolve(S):load("../data/season2025/rankings.json").catch(()=>null),
     window.API_URL?load(window.API_URL+"?pub=1").catch(()=>({entries:[]})):Promise.resolve({entries:[]})]);
   render({p,pool,prof,S,fallback,base:base.players[PID],cur:S&&S.players[PID],log:logs[PID],lg:lg[PID],s25:s25&&s25.players[PID],entries:(ent.entries||[]).filter(e=>Array.isArray(e.roster))});
@@ -237,7 +238,7 @@ function render(o){
       <div class="meta"><span>${esc(p.teamJa||p.team||"")}</span>${bio(prof,p)}<a href="https://www.mlb.com/player/${p.mlbId}" target="_blank" rel="noopener">MLB.com ↗</a></div></div></div></div>
   <div class="picked"><div class="big">${picks.length}<small>オープンで選択</small></div><div>
     <div style="font-weight:800;margin-bottom:6px">この選手を選んでいるチーム${entries.length?` <span class="muted">（SEAMオープン全${entries.length}チーム中 ${(picks.length/entries.length*100).toFixed(0)}%）</span>`:""}</div>
-    <div class="names">${inLg?`<a class="lg" href="owner.html?id=${encodeURIComponent(lg.ownerId)}">仲間内リーグ：${esc(lg.owner)}</a>`:""}${picks.slice(0,60).map(e=>`<a href="../play/board.html?e=${encodeURIComponent(e.id)}">${esc(e.name)}</a>`).join("")}${picks.length>60?`<span>ほか${picks.length-60}チーム</span>`:""}${!picks.length&&!inLg?`<span>まだいない</span><a href="../play/" style="background:var(--red);color:#fff;border-color:var(--red)">自分のチームに入れる</a>`:""}</div></div></div>
+    <div class="names">${inLg?`<a class="lg" href="owner.html?id=${encodeURIComponent(lg.ownerId)}">${esc(SeamLG.nameOf(SeamLG.id)||"仲間内リーグ")}：${esc(lg.owner)}</a>`:""}${picks.slice(0,60).map(e=>`<a href="../play/board.html?e=${encodeURIComponent(e.id)}">${esc(e.name)}</a>`).join("")}${picks.length>60?`<span>ほか${picks.length-60}チーム</span>`:""}${!picks.length&&!inLg?`<span>まだいない</span><a href="../play/" style="background:var(--red);color:#fff;border-color:var(--red)">自分のチームに入れる</a>`:""}</div></div></div>
   <div class="kpis">
     <div class="kpi main"><div class="l">${esc(curLabel)}のpt</div><div class="v">${cur?f1(cur.p):"—"}</div></div>
     <div class="kpi"><div class="l">昨日</div><div class="v ${cur&&cur.y>0?"plus":cur&&cur.y<0?"minus":""}">${cur&&cur.y&&!fallback?sg(cur.y):"—"}</div></div>
@@ -280,5 +281,6 @@ function drawTrend(ds){
 boot().catch(e=>{console.error(e);$("app").innerHTML='<p class="muted">データを読み込めなかった</p>'});
 </script>
 <!--APPNAV--><nav class="appnav"><a href="../index.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</a><a href="../play/" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>チーム</a><a href="../play/board.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3a5 5 0 0 1-10 0V4z"/><path d="M5 5H3v1a3 3 0 0 0 3 3M19 5h2v1a3 3 0 0 1-3 3M12 12v4M8 20h8M9 16h6v4H9z"/></svg>ランキング</a><a href="../season/ranking.html" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>選手</a><a href="../rules.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>ルール</a></nav><!--/APPNAV-->
+<script>SeamLG.linkify();(()=>{const L=SeamLG.list();if(L.length<2||!document.getElementById("lgSw"))return;const cur=SeamLG.id||"main";const el=document.getElementById("lgSw");el.hidden=false;el.innerHTML=L.map(x=>`<option value="${x.id}"${x.id===cur?" selected":""}>${(x.name||x.id).replace(/[&<>"]/g,"")}</option>`).join("");el.onchange=()=>{const u=new URL(location.href);u.searchParams.set("lg",el.value);u.searchParams.delete("id");location.href=u.href}})();</script>
 </body>
 </html>

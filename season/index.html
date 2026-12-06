@@ -146,7 +146,7 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
 </style><!--/THEME-->
 </head>
 <body>
-<header class="topbar"><div class="in"><div class="mark"><a href="../index.html" aria-label="SEAMトップ"><img src="../icons/icon.svg" alt="SEAM"></a></div><div class="grow"><div class="kick">SEAM · Standings</div><h1 id="league">順位表</h1><p class="lead" id="upd"></p></div></div></header>
+<header class="topbar"><div class="in"><div class="mark"><a href="../index.html" aria-label="SEAMトップ"><img src="../icons/icon.svg" alt="SEAM"></a></div><div class="grow"><div class="kick">SEAM · Standings</div><h1 id="league">順位表</h1><p class="lead" id="upd"></p></div><select id="lgSw" hidden aria-label="リーグを切り替える" style="max-width:160px;padding:6px 8px;border-radius:8px;font-weight:700"></select></div></header>
 <nav class="subnav"><div class="in"><a href="../season/" class="on">リーグ順位表</a><a href="../season/owner.html">オーナー</a><a href="../draft/">ドラフト</a><a href="../season/ranking.html">選手</a><a href="../rules.html">ルール</a><a href="../index.html" class="alt">SEAMオープン →</a></div></nav>
 <main>
 
@@ -169,6 +169,7 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
   <div><h2>週間MVP <span class="en">WEEKLY</span></h2><div class="card"><ul class="list" id="weeks"></ul></div></div>
 </div>
 </main>
+<script src="../league.js?v=20261206a"></script>
 <script>
 const L={single:"単打",double:"二塁打",triple:"三塁打",homeRun:"本塁打",run:"得点",rbi:"打点",walk:"四球",hitByPitch:"死球",stolenBase:"盗塁",caughtStealing:"盗塁死",strikeOut:"三振",
 out:"アウト",p_strikeOut:"奪三振",win:"勝利",save:"セーブ",hold:"ホールド",blownSave:"セーブ失敗",qualityStart:"QS",earnedRun:"自責点",hit:"被安打",p_walk:"与四球",hitBatsman:"与死球",p_hitByPitch:"与死球",
@@ -185,7 +186,8 @@ const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const md=d=>{const [y,m,dd]=d.split("-");return `${+m}/${+dd}`};
 const chips=(c,x)=>Object.entries(c||{}).filter(([k,v])=>v&&L[k]).map(([k,v])=>`<span>${L[k]}${v}</span>`).join("")+Object.entries(x||{}).map(([k,v])=>`<span class="bonus">${L[k]}${v}</span>`).join("");
 let D,open=null;
-const src=new URLSearchParams(location.search).get("data")||"../data/season/standings.json";
+const src=new URLSearchParams(location.search).get("data")||SeamLG.dir("../")+"standings.json";
+const OTHER=SeamLG.id&&SeamLG.id!=="main";
 const load=u=>fetch(u+"?t="+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()});
 let BASE=src.replace(/standings\.json$/,"");
 const plink=(id,name,owned=true)=>owned?`<a class="pl" href="player.html?id=${encodeURIComponent(id)}${new URLSearchParams(location.search).get("data")?"&data="+encodeURIComponent(src):""}">${esc(name)}</a>`:esc(name);
@@ -198,7 +200,7 @@ function recap(){fetch("../data/photos.json").then(r=>r.json()).then(j=>{PH=j}).
   $("scenes").innerHTML=h.scenes.map(s=>`<div class="scene">${s.clip?`<div class="clip" data-mp4="${esc(s.clip.mp4||"")}"><img src="${esc(s.clip.thumb||"")}" alt="" loading="lazy"><i></i></div>`:""}<div class="tx"><img class="face" src="${FACE(s.id)}" alt="">${logo(s.teamId,"sm")}<b>${plink(s.id,s.name)}</b> <span class="muted">${esc(s.owner)}</span><div>${esc(s.text)}</div></div></div>`).join("");
   document.querySelectorAll(".scene .clip").forEach(el=>el.addEventListener("click",()=>{if(el.dataset.mp4)el.innerHTML=`<video src="${el.dataset.mp4}" controls autoplay playsinline></video>`}));
 }).catch(()=>{})}
-load(src).then(d=>{D=d;render();recap()}).catch(()=>load("../data/season2025/standings.json").then(d=>{BASE="../data/season2025/";D=d;render();recap();$("upd").textContent="開幕前のため、2025年の指名を今の得点ルールで再集計した結果を表示中"})).catch(()=>{$("upd").textContent="データを読み込めませんでした"});
+load(src).then(d=>{D=d;render();recap()}).catch(()=>load("../data/season2025/standings.json").then(d=>{BASE="../data/season2025/";D=d;render();recap();$("upd").textContent=OTHER?"このリーグの順位はドラフト後・開幕後に表示される。いまは見本として2025年の指名を再集計した結果を表示中":"開幕前のため、2025年の指名を今の得点ルールで再集計した結果を表示中"})).catch(()=>{$("upd").textContent="データを読み込めませんでした"});
 
 function render(){
   $("league").textContent=D.league;
@@ -248,5 +250,6 @@ addEventListener("resize",()=>D&&drawChart());
 
 
 <!--APPNAV--><nav class="appnav"><a href="../season/" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3a5 5 0 0 1-10 0V4z"/><path d="M5 5H3v1a3 3 0 0 0 3 3M19 5h2v1a3 3 0 0 1-3 3M12 12v4M8 20h8M9 16h6v4H9z"/></svg>順位表</a><a href="../season/owner.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>オーナー</a><a href="../draft/" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M4 10a2 2 0 0 1 0 4M20 10a2 2 0 0 0 0 4M9 12h6"/></svg>ドラフト</a><a href="../season/ranking.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>選手</a><a href="../rules.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>ルール</a></nav><!--/APPNAV-->
+<script>SeamLG.linkify();(()=>{const L=SeamLG.list();if(L.length<2||!document.getElementById("lgSw"))return;const cur=SeamLG.id||"main";const el=document.getElementById("lgSw");el.hidden=false;el.innerHTML=L.map(x=>`<option value="${x.id}"${x.id===cur?" selected":""}>${(x.name||x.id).replace(/[&<>"]/g,"")}</option>`).join("");el.onchange=()=>{const u=new URL(location.href);u.searchParams.set("lg",el.value);u.searchParams.delete("id");location.href=u.href}})();</script>
 </body>
 </html>

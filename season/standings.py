@@ -2,7 +2,8 @@ import json, os, sys, glob, datetime, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDIR = os.environ.get("SEASON_DIR", os.path.join(ROOT, "data", "season"))
-league = json.load(open(os.path.join(SDIR, "league.json")))
+LDIR = os.environ.get("LEAGUE_DIR", SDIR)
+league = json.load(open(os.path.join(LDIR, "league.json")))
 POOL = {p["id"]: p for p in json.load(open(os.path.join(ROOT, "draft", "players.json")))}
 for _pid, _v in league.get("players", {}).items():
     POOL[_pid] = {"id": _pid, "name": _v["en"], "kana": _v["name"], "teamId": _v["teamId"], "cat": _v["cat"]}
@@ -172,11 +173,11 @@ for tm in teams:
                           "owner": tm["name"], "ownerId": tm["id"],
                           "days": [[d, round(t["days"][d], 1)] for d in ds],
                           "log": [{"d": d, "p": days[d][pl["id"]]["p"], "c": days[d][pl["id"]]["c"], "x_c": days[d][pl["id"]].get("x_c", {}), "def": days[d][pl["id"]].get("d", 0)} for d in ds[-15:]][::-1]}
-json.dump(pdet, open(os.path.join(SDIR, "players.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+json.dump(pdet, open(os.path.join(LDIR, "players.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 
 out = {"league": league["league"], "updated": datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).strftime("%Y-%m-%d %H:%M"),
        "lastDate": last, "weekFrom": week_start, "month": month, "rules": json.load(open(os.path.join(ROOT, "rules.json"))),
        "teams": teams, "series": series, "monthly": monthly, "weeks": weeks, "yesterday": yest,
        "weekTop": mvp(week_start, last, 5) if last else [], "oldTotals": league.get("oldTotals"), "luxury": LUX}
-json.dump(out, open(os.path.join(SDIR, "standings.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+json.dump(out, open(os.path.join(LDIR, "standings.json"), "w"), ensure_ascii=False, separators=(",", ":"))
 print(last, [(t["name"], t["total"]) for t in teams])

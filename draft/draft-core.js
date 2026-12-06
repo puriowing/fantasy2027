@@ -145,9 +145,15 @@ var DraftCore = (function () {
         if (names.length < 2 || names.length > 8) { err = "参加チームは2〜8チームにしてください"; break; }
         s.teams = names.map(function (n, i) { return { id: "t" + (i + 1), name: n }; });
         if (a.cap) s.cap = Math.max(1000, Math.min(50000, Math.round(+a.cap)));
-        if (a.league) s.league = String(a.league);
+        if (a.league) s.league = String(a.league).replace(/[<>&"'\u0000-\u001f]/g, "").trim().slice(0, 30) || s.league;
         if (a.newKey !== undefined) s.adminKey = String(a.newKey);
         s.picks = []; s.queues = {}; s.results = []; s.bids = {}; s.draw = []; s.pending = []; s.round = 0; s.sub = 0; s.status = "ready";
+        break;
+      case "rename":
+        if (!isAdmin(s, a)) { err = "幹事キーが違います"; break; }
+        var ln = String(a.league || "").replace(/[<>&"'\u0000-\u001f]/g, "").trim();
+        if (!ln || ln.length > 30) { err = "リーグ名は1〜30文字にしてください"; break; }
+        s.league = ln;
         break;
       case "start":
         if (!isAdmin(s, a)) { err = "幹事キーが違います"; break; }

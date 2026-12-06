@@ -153,6 +153,7 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
 <button class="more" id="more" hidden>さらに表示</button>
 <p class="note">行をタップすると得点の内訳を表示する。見出しをタップすると並べ替える。守備は「守備で防いだ失点×4点」で、平均より下手ならマイナスになる。</p>
 </main>
+<script src="../league.js?v=20261206a"></script>
 <script>
 "use strict";
 const L={single:"単打",double:"二塁打",triple:"三塁打",homeRun:"本塁打",run:"得点",rbi:"打点",walk:"四球",hitByPitch:"死球",stolenBase:"盗塁",caughtStealing:"盗塁死",strikeOut:"三振",
@@ -173,7 +174,8 @@ async function boot(){
   pool.forEach(p=>POOL[p.id]=p);RULES=rules;DATA.base=base;
   let sdir="../data/season/";
   try{DATA.season=await load(sdir+"rankings.json")}catch(e){sdir="../data/season2025/";seasonFallback=true;try{DATA.season=await load(sdir+"rankings.json")}catch(e2){}}
-  try{const P=await load(sdir+"players.json");for(const k in P)if(P[k].to==null)OWN[k]=P[k].owner}catch(e){}
+  const fallback=seasonFallback;const ownDir=fallback?((!SeamLG.id||SeamLG.id==="main")?sdir:null):SeamLG.dir("../");
+  if(ownDir)try{const P=await load(ownDir+"players.json");for(const k in P)if(P[k].to==null)OWN[k]=P[k].owner}catch(e){}
   const q=new URLSearchParams(location.search);if(q.get("mode")==="base"||!DATA.season)mode="base";
   renderMode();draw();
 }
@@ -262,5 +264,6 @@ boot().catch(e=>{$("leaders").innerHTML=`<p class="muted">データを読み込�
 
 
 <!--APPNAV--><nav class="appnav"><a href="../index.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</a><a href="../play/" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>チーム</a><a href="../play/board.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v3a5 5 0 0 1-10 0V4z"/><path d="M5 5H3v1a3 3 0 0 0 3 3M19 5h2v1a3 3 0 0 1-3 3M12 12v4M8 20h8M9 16h6v4H9z"/></svg>ランキング</a><a href="../season/ranking.html" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>選手</a><a href="../rules.html" class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>ルール</a></nav><!--/APPNAV-->
+<script>SeamLG.linkify();(()=>{const L=SeamLG.list();if(L.length<2||!document.getElementById("lgSw"))return;const cur=SeamLG.id||"main";const el=document.getElementById("lgSw");el.hidden=false;el.innerHTML=L.map(x=>`<option value="${x.id}"${x.id===cur?" selected":""}>${(x.name||x.id).replace(/[&<>"]/g,"")}</option>`).join("");el.onchange=()=>{const u=new URL(location.href);u.searchParams.set("lg",el.value);u.searchParams.delete("id");location.href=u.href}})();</script>
 </body>
 </html>

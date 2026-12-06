@@ -2,7 +2,7 @@ import json, os, io, csv, urllib.request, time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SDIR = os.environ.get("SEASON_DIR", os.path.join(ROOT, "data", "season"))
+SDIR = os.environ.get("LEAGUE_DIR") or os.environ.get("SEASON_DIR", os.path.join(ROOT, "data", "season"))
 st = json.load(open(os.path.join(SDIR, "standings.json")))
 pdet = json.load(open(os.path.join(SDIR, "players.json")))
 DATE = st["lastDate"]
