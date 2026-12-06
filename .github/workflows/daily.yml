@@ -34,6 +34,7 @@ jobs:
         run: |
           python3 season/daily.py
           python3 season/leagues.py
+          python3 season/pub.py
           python3 season/rankings.py
       - name: commit
         if: ${{ inputs.test_date == '' }}

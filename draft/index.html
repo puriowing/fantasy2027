@@ -246,7 +246,7 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
 <div id="modal"></div>
 <script src="../league.js?v=20261206a"></script>
 <script src="config.js?v=20261205c"></script>
-<script src="draft-core.js?v=20261205c"></script>
+<script src="draft-core.js?v=20261206a"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -282,7 +282,7 @@ async function act(body){
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}
 function modal(html){$("modal").innerHTML=html?`<div class="modal"><div class="box">${html}</div></div>`:""}
 const teamName=id=>(S.teams.find(t=>t.id===id)||{}).name||"—";
-const takenMap=()=>Object.fromEntries(S.picks.map(p=>[p.playerId,p.teamId]));
+const takenMap=()=>DraftCore.taken(S);
 const posTxt=p=>p.cat==="B"?((p.elig&&p.elig.length?p.elig.join("/"):"DH")):"";
 const fits=(p,k)=>k==="ALL"||(p.cat==="B"?(p.elig||[]).includes(k):p.cat===k);
 
@@ -383,6 +383,9 @@ function renderPlayers(){
     const gone=tk[p.id],open=me?DraftCore.openSlots(S,me,p):[];
     let act="";
     if(gone)act=`<span class="cat ${gone===me?"SP":"B"}" style="white-space:nowrap">${esc(teamName(gone))}が指名</span>`;
+    else if(me&&S.status==="done"){
+      act=(S.swaps||{})[me]?"":`<button class="btn" data-swapin="${p.id}" title="自分のチームの1人と入れ替える（シーズン中1回）">入れ替え</button>`;
+    }
     else if(me){
       const plus=inPlan.has(p.id)?`<span class="muted">仮置き中</span>`:(freeSlotsFor(p).length?`<button class="btn" data-add="${p.id}" title="指名一覧に仮置き">＋</button>`:"");
       const bid=canBid?(b===p.id?`<span class="cat SP">入札中</span>`:`<button class="btn pri" data-pick="${p.id}" ${open.length?"":"disabled"}>${b?"変更":"入札"}</button>`):"";
@@ -393,6 +396,7 @@ function renderPlayers(){
 }
 function renderPlan(){
   $("myTitle").textContent=me?`${teamName(me)}（あなた）の指名一覧`:"自分の指名一覧（チーム未選択）";
+  if(me&&S.status==="done"){const sw=(S.swaps||{})[me];$("myTitle").textContent+=sw?`　入れ替え済み：${pname(BYID[sw.out])}→${pname(BYID[sw.in])}（${sw.from.slice(5).replace("-","/")}から）`:"　入れ替え 残り1回";}
   if(!me){$("plan").innerHTML="";$("capbox").innerHTML=`<p class="muted">右上のボタンから自分のチームを選ぶと使える。</p>`;return}
   const tk=takenMap(),rs=rows(),canBid=S.status==="drafting"&&S.pending.includes(me),b=myBid();
   const fixed=rs.reduce((a,r)=>a+(r.pick?BYID[r.pick.playerId].ref:0),0);
@@ -472,6 +476,7 @@ function adminPanel(){
    <button class="btn" data-a="force">未入札は自動入札して開票</button>
    <button class="btn" data-a="undo">直前の開票を取り消す</button>
    <button class="btn warn" data-a="reset">全部リセット</button>
+   ${Object.keys(S.swaps||{}).length?`<select id="unswapT">${Object.keys(S.swaps).map(k=>`<option value="${k}">${esc(teamName(k))}の入れ替え</option>`).join("")}</select><button class="btn" data-a="unswap">入れ替えを取り消す</button>`:""}
   </div><p class="muted">幹事キーを入れると、この端末に「指名オープン」ボタンが表示される。</p><button class="btn" onclick="modal('')">閉じる</button></div>`);
 }
 document.addEventListener("click",async e=>{
@@ -486,6 +491,13 @@ document.addEventListener("click",async e=>{
   else if(t.dataset.add){const p=BYID[t.dataset.add],fr=freeSlotsFor(p);
     if(fr.length===1){addPlan(p,fr[0]);return}
     modal(`<h3>${esc(pname(p))} を仮置き</h3><p class="muted">置く枠を選んでください</p><div class="ctrl">${fr.map(k=>`<button class="btn pri" data-addslot="${k}" data-pid="${p.id}">${SN[k]}</button>`).join("")}<button class="btn" onclick="modal('')">やめる</button></div>`)}
+  else if(t.dataset.swapin){const p=BYID[t.dataset.swapin],mine=S.picks.filter(x=>x.teamId===me&&DraftCore.eligSlots(p).includes(x.slot));
+    if(!mine.length){toast("この選手を入れられる枠の選手がいません");return}
+    modal(`<h3>${esc(pname(p))} と入れ替える選手</h3><p class="muted">入れ替えはシーズン中1回・1人だけで、取り消せない（幹事は取り消せる）。翌日（現地）の試合から有効で、それまでの得点はチームに残る。ぜいたく税は入れ替え前と後の高いほうで計算する。</p>
+    <div class="teamgrid">${mine.map(x=>`<button class="btn" data-swapout="${x.playerId}" data-swapnew="${p.id}">${SN[x.slot]}：${esc(pname(BYID[x.playerId]))}（昨季${f1(BYID[x.playerId].ref)}）</button>`).join("")}</div><button class="btn" onclick="modal('')">やめる</button>`)}
+  else if(t.dataset.swapout){const o=BYID[t.dataset.swapout],n=BYID[t.dataset.swapnew];
+    if(!confirm(`${pname(o)} を外して ${pname(n)} を入れます。取り消せません。よろしいですか？`))return;
+    modal("");const j=await act({action:"swap",teamId:me,out:o.id,in:n.id});if(j&&!j.error)toast("入れ替えた。翌日の試合から反映する");render()}
   else if(t.dataset.addslot){modal("");addPlan(BYID[t.dataset.pid],t.dataset.addslot)}
   else if(t.dataset.del){removePlan(t.dataset.del)}
   else if(t.dataset.pick){const p=BYID[t.dataset.pick];let open=DraftCore.openSlots(S,me,p);
@@ -501,6 +513,7 @@ document.addEventListener("click",async e=>{
     const key=$("akey").value;try{sessionStorage.setItem(K("draft_key"),key)}catch(e){}
     const a={action:t.dataset.a,key};
     if(a.action==="rename")a.league=$("aleague").value;
+    if(a.action==="unswap"){a.teamId=$("unswapT").value;if(!confirm(teamName(a.teamId)+"の入れ替えを取り消しますか？"))return}
     if(a.action==="setup")Object.assign(a,{league:$("aleague").value,teams:$("ateams").value.split("\n"),cap:+$("acap").value,newKey:key});
     if(a.action==="force"){if(!confirm("まだ入札していないチームは、自動で選手を決めて開票します。よろしいですか？"))return;Object.assign(a,{action:"resolve",force:true,round:S.round,sub:S.sub})}
     if(a.action==="reset"&&!confirm("指名をすべて消して最初からやり直します。よろしいですか？"))return;

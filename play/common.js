@@ -49,6 +49,7 @@ function demoEntries(){
 }
 async function apiList(){
   if(DEMO)return {entries:demoEntries(),lock:new Date(LOCK).toISOString(),now:Date.now(),demo:true};
+  if(Date.now()>=LOCK){try{const s=await load("../data/season/pub_entries.json");return {...s,now:Date.now(),snapshot:true}}catch(e){}}
   return load(window.API_URL+"?pub=1");
 }
 async function apiPost(body){
@@ -58,6 +59,8 @@ async function apiPost(body){
     const pins=ls.get("seam-demo-pins",{});
     if(me&&pins[me.id]&&pins[me.id]!==body.pin)return {error:"このニックネームは使われています（暗証番号が違います）"};
     if(body.action==="pub_login")return me?{entry:me}:{error:"エントリーが見つかりません"};
+    if(body.action==="pub_swap"){if(!me)return {error:"エントリーが見つかりません"};if(me.swap)return {error:"入れ替えはシーズン中1回までです"};
+      me.swap={slot:body.slot,out:me.roster[body.slot],in:body.in,from:PubCore.swapFrom(Date.now()),at:new Date().toISOString()};ls.set("seam-demo-entries",es);return {entry:me}}
     if(!me){me={id:"m"+Date.now().toString(36),name:String(body.name).slice(0,16)};es.push(me)}
     me.roster=body.roster;me.updated=new Date().toISOString();pins[me.id]=body.pin;ls.set("seam-demo-pins",pins);ls.set("seam-demo-entries",es);
     return {entry:me};

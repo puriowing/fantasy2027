@@ -56,8 +56,10 @@ def lux_tax(t, base):
 
 def team_tax(tid):
     if not LUX: return 0
-    refs = [r["ref"] for r in league["rosters"] if r["teamId"] == tid and r.get("ref") is not None and r["to"] is None]
-    return lux_tax(sum(refs), LUX["base"])
+    mine = [r for r in league["rosters"] if r["teamId"] == tid and r.get("ref") is not None]
+    first = sum(r["ref"] for r in mine if not r.get("swapIn"))
+    now = sum(r["ref"] for r in mine if r["to"] is None)
+    return lux_tax(max(first, now), LUX["base"])
 
 
 def player_find(tid, r, upto=None):

@@ -26,19 +26,37 @@ var PubCore = (function () {
   function refTotal(roster, pool) {
     var t = 0; (roster || []).forEach(function (id) { if (pool[id]) t += pool[id].ref; }); return Math.round(t * 10) / 10;
   }
-  function score(roster, pool, season) {
-    var raw = 0, bonus = 0, players = [];
+  function swapFrom(now) {
+    var d = new Date(now - 7 * 3600e3); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10);
+  }
+  function afterSwap(roster, sw) {
+    var r = (roster || []).slice(); if (sw && r[sw.slot] === sw.out) r[sw.slot] = sw["in"]; return r;
+  }
+  function row(id, i, pool, s, pt, extra) {
+    var p = pool[id], find = p.ref < BONUS_REF ? BONUS_RATE * Math.max(0, pt - p.ref) : 0;
+    var o = { id: id, slot: SLOT_LIST[i], p: Math.round(pt * 10) / 10, find: Math.round(find * 10) / 10, y: s ? s.y || 0 : 0, w: s ? s.w || 0 : 0 };
+    for (var k in extra) o[k] = extra[k];
+    return o;
+  }
+  function score(roster, pool, season, sw) {
+    var raw = 0, bonus = 0, players = [], gone = null;
     (roster || []).forEach(function (id, i) {
       var p = pool[id]; if (!p) { players.push(null); return; }
-      var s = season && season[id], pt = s ? s.p : 0, find = p.ref < BONUS_REF ? BONUS_RATE * Math.max(0, pt - p.ref) : 0;
-      raw += pt; bonus += find;
-      players.push({ id: id, slot: SLOT_LIST[i], p: pt, find: Math.round(find * 10) / 10, y: s ? s.y || 0 : 0, w: s ? s.w || 0 : 0 });
+      var s = season && season[id], pt = s ? s.p : 0;
+      if (sw && sw.slot === i && sw.out === id && pool[sw["in"]]) {
+        var si = season && season[sw["in"]];
+        var outP = sw.outP != null ? sw.outP : pt, inP = sw.inP != null ? sw.inP : 0;
+        gone = row(id, i, pool, null, outP, { out: true, until: sw.from });
+        var r = row(sw["in"], i, pool, sw.inP != null ? { y: sw.inY, w: sw.inW } : null, inP, { since: sw.from });
+        raw += outP + inP; bonus += gone.find + r.find; players.push(r); return;
+      }
+      var r0 = row(id, i, pool, s, pt, {}); raw += pt; bonus += r0.find; players.push(r0);
     });
-    var ref = refTotal(roster, pool), tx = tax(ref);
-    return { raw: Math.round(raw * 10) / 10, bonus: Math.round(bonus * 10) / 10, tax: tx, ref: ref,
-      total: Math.round((raw + bonus - tx) * 10) / 10, players: players };
+    var ref0 = refTotal(roster, pool), ref1 = sw ? refTotal(afterSwap(roster, sw), pool) : ref0, ref = Math.max(ref0, ref1), tx = tax(ref);
+    return { raw: Math.round(raw * 10) / 10, bonus: Math.round(bonus * 10) / 10, tax: tx, ref: ref, ref0: ref0, ref1: ref1,
+      total: Math.round((raw + bonus - tx) * 10) / 10, players: players, gone: gone };
   }
   return { SLOT_LIST: SLOT_LIST, SLOT_NAME: SLOT_NAME, CAP: CAP, eligSlots: eligSlots, fits: fits, tax: tax,
-    validate: validate, refTotal: refTotal, score: score, BONUS_REF: BONUS_REF, BONUS_RATE: BONUS_RATE };
+    validate: validate, refTotal: refTotal, score: score, swapFrom: swapFrom, afterSwap: afterSwap, BONUS_REF: BONUS_REF, BONUS_RATE: BONUS_RATE };
 })();
 if (typeof module !== "undefined") module.exports = PubCore;

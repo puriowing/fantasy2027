@@ -194,14 +194,18 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
   <div class="row"><button class="btn" data-close>やめる</button><button class="btn red" id="mGo">エントリーする</button></div>
 </div></div>
 <script src="../draft/config.js?v=20261206a"></script>
-<script src="pub-core.js?v=20261206a"></script>
-<script src="common.js?v=20261206a"></script>
+<script src="pub-core.js?v=20261206b"></script>
+<script src="common.js?v=20261206b"></script>
 <script>
 const SL=PubCore.SLOT_LIST,SN=PubCore.SLOT_NAME;
 let roster=ls.get("seam-pub-roster",Array(15).fill(null)),sel=0,me=ls.get("seam-pub-me",null),catF="ALL",mode="save";
 if(!Array.isArray(roster)||roster.length!==15)roster=Array(15).fill(null);
+const SEASON=Date.now()>=LOCK||Q.get("season")==="1";
+let ENT=SEASON?ls.get("seam-pub-entry",null):null,PEND=null;
+if(SEASON)roster=ENT?PubCore.afterSwap(ENT.roster,ENT.swap):Array(15).fill(null);
+function setEnt(e){ENT=e;ls.set("seam-pub-entry",e);roster=PubCore.afterSwap(e.roster,e.swap)}
 const GROUPS=[["野手",0,9],["先発投手",9,12],["救援投手",12,15]];
-function total(){return PubCore.refTotal(roster.filter(Boolean),POOL)}
+function total(){if(SEASON&&ENT&&ENT.swap)return Math.max(PubCore.refTotal(ENT.roster,POOL),PubCore.refTotal(roster,POOL));return PubCore.refTotal(roster.filter(Boolean),POOL)}
 function renderGauge(){
   const t=total(),tx=PubCore.tax(t),pct=Math.min(100,t/10000*100);
   $("gSum").textContent=f1(t);
@@ -213,7 +217,8 @@ function renderSlots(){
   let h="";
   GROUPS.forEach(([lab,a,b])=>{h+=`<div class="grouplab">${lab}</div>`;
     for(let i=a;i<b;i++){const p=POOL[roster[i]];
-      h+=`<div class="slot ${i===sel?"sel":""}" data-i="${i}"><span class="pos">${SL[i]}</span>${p?`<button class="x" data-rm="${i}" aria-label="外す">×</button>`:""}${p&&p.ref<PubCore.BONUS_REF?`<span class="gem">掘</span>`:""}
+      const swp=SEASON&&ENT&&ENT.swap&&ENT.swap.slot===i;
+      h+=`<div class="slot ${i===sel&&!(SEASON&&(!ENT||ENT.swap))?"sel":""}${swp?" swp":""}" data-i="${i}"><span class="pos">${SL[i]}</span>${p&&!SEASON?`<button class="x" data-rm="${i}" aria-label="外す">×</button>`:""}${swp?`<span class="gem" style="background:#3b82f6;left:auto;right:6px">替</span>`:""}${p&&p.ref<PubCore.BONUS_REF?`<span class="gem">掘</span>`:""}
       ${avatar(p)}${p?`<span class="n">${esc(nm(p))}</span><span class="r">${f1(p.ref)}</span>`:`<span class="add">＋${SN[SL[i]]}</span>`}</div>`}
   });
   $("slots").innerHTML=h;
@@ -221,12 +226,15 @@ function renderSlots(){
   $("save").disabled=n<15||Date.now()>=LOCK;
   $("save").textContent=me?"変更を保存":"エントリーする";
   $("teamTitle").textContent=me?`${me.name} のチーム`:"マイチーム";
+  if(SEASON){$("teamTitle").textContent=ENT?`${ENT.name} のチーム`:"マイチーム";$("filled").textContent=ENT?(ENT.swap?"入れ替え済み":"入れ替え 残り1回"):"";renderGauge();return}
   renderGauge();ls.set("seam-pub-roster",roster);
 }
 const CHIPS=[["ALL","すべて"],["gem","掘り出し物候補（昨季300未満）"],["hot","昨季600以上"]];
 $("chips").innerHTML=CHIPS.map(([k,v])=>`<button data-c="${k}" class="${k==="ALL"?"on":""}">${v}</button>`).join("");
 $("chips").onclick=e=>{const k=e.target.dataset.c;if(!k)return;catF=k;[...$("chips").children].forEach(b=>b.classList.toggle("on",b.dataset.c===k));renderList()};
 function renderList(){
+  if(SEASON&&(!ENT||ENT.swap)){$("pickTitle").textContent=ENT?"入れ替えは使用済み":"選手を入れ替える";$("pickCount").textContent="";
+    $("list").innerHTML=ENT?`<p class="muted" style="padding:12px">${esc(nm(POOL[ENT.swap.out]))} → ${esc(nm(POOL[ENT.swap.in]))}（${md(ENT.swap.from)}の試合から）。入れ替えはシーズン中1回まで。</p>`:`<p class="muted" style="padding:12px">「登録済みのチームを呼び出す」で自分のチームを呼び出すと、シーズン中に1回だけ、1人を入れ替えられる。</p>`;return}
   const slot=SL[sel],q=$("q").value.trim().toLowerCase(),inR=new Set(roster.filter(Boolean));
   let xs=POOLS.filter(p=>PubCore.fits(p,slot));
   if(catF==="gem")xs=xs.filter(p=>p.ref<PubCore.BONUS_REF);
@@ -240,9 +248,12 @@ function renderList(){
 }
 function nextEmpty(from){for(let k=0;k<15;k++){const i=(from+k)%15;if(!roster[i])return i}return from}
 $("slots").onclick=e=>{const rm=e.target.closest("[data-rm]");if(rm){roster[+rm.dataset.rm]=null;sel=+rm.dataset.rm;renderSlots();renderList();return}
-  const s=e.target.closest(".slot");if(!s)return;sel=+s.dataset.i;renderSlots();renderList();
+  const s=e.target.closest(".slot");if(!s)return;
+  if(SEASON&&!ENT){toast("先に自分のチームを呼び出してください");return}if(SEASON&&ENT.swap){toast("入れ替えはシーズン中1回までです");return}
+  sel=+s.dataset.i;renderSlots();renderList();
   if(innerWidth<860)$("pickerPanel").scrollIntoView({behavior:"smooth"})};
 $("list").onclick=e=>{if(e.target.closest("a"))return;const row=e.target.closest(".pl");if(!row)return;const id=row.dataset.id;
+  if(SEASON){if(roster.includes(id)){toast("すでにチームにいる選手です");return}PEND=id;openModal("swap");return}
   const at=roster.indexOf(id);if(at>=0&&at!==sel){roster[at]=null}
   roster[sel]=id;toast(`${nm(POOL[id])} を${SN[SL[sel]]}に入れた`);sel=nextEmpty(sel);renderSlots();renderList();
   if(innerWidth<860&&roster.every(Boolean))document.querySelector(".layout").scrollIntoView({behavior:"smooth"})};
@@ -254,7 +265,11 @@ $("auto").onclick=()=>{
   empty.forEach((i,k)=>{const aim=left/(empty.length-k);const c=POOLS.filter(p=>!used.has(p.id)&&PubCore.fits(p,SL[i])).sort((a,b)=>Math.abs(a.ref-aim)-Math.abs(b.ref-aim));
     const p=c[Math.floor(Math.random()*Math.min(4,c.length))];roster[i]=p.id;used.add(p.id);left-=p.ref});
   toast("基準7,000に近づくように空き枠を埋めた");renderSlots();renderList()};
-function openModal(m){mode=m;$("mSave").hidden=false;$("mTitle").textContent=m==="login"?"登録済みのチームを呼び出す":(me?"変更を保存":"エントリーする");
+function openModal(m){mode=m;
+  if(m==="swap"){const o=POOL[roster[sel]],n=POOL[PEND],r0=PubCore.refTotal(ENT.roster,POOL),r1=PubCore.refTotal(roster.map((x,i)=>i===sel?PEND:x),POOL),tx=PubCore.tax(Math.max(r0,r1));
+    $("mSave").hidden=false;$("mTitle").textContent="入れ替えを確定する";
+    $("mLead").textContent=`${nm(o)} を外して ${nm(n)} を入れる。${md(PubCore.swapFrom(Date.now()))}（現地）の試合から有効で、それまでの${nm(o)}の得点はチームに残る。入れ替えはシーズン中1回だけで、取り消せない。ぜいたく税は入れ替え前（${f1(r0)}）と後（${f1(r1)}）の高いほうで計算し、${f1(tx)}点になる。`;
+    $("mGo").textContent="入れ替える";$("mName").value=ENT.name;$("mName").disabled=true;$("mPin").value="";setTimeout(()=>$("mPin").focus(),50);return}$("mSave").hidden=false;$("mTitle").textContent=m==="login"?"登録済みのチームを呼び出す":(me?"変更を保存":"エントリーする");
   $("mLead").textContent=m==="login"?"エントリーしたときのニックネームと暗証番号を入れる。":"ニックネームと4桁の暗証番号を決める。あとでチームを変えるときに使う。エントリーすると利用規約に同意したものとみなします。";
   $("mGo").textContent=m==="login"?"呼び出す":(me?"保存する":"エントリーする");$("mName").value=me?me.name:"";$("mName").disabled=!!me&&m!=="login";$("mPin").value="";setTimeout(()=>($("mName").disabled?$("mPin"):$("mName")).focus(),50)}
 $("save").onclick=()=>openModal("save");$("loginBtn").onclick=()=>openModal("login");
@@ -264,9 +279,10 @@ $("mGo").onclick=async()=>{
   if(!name){toast("ニックネームを入れてください");return}
   if(!/^\d{4}$/.test(pin)){toast("暗証番号は4桁の数字です");return}
   $("mGo").disabled=true;
-  try{const r=await apiPost(mode==="login"?{action:"pub_login",name,pin}:{action:"pub_save",name,pin,roster});
+  try{const r=await apiPost(mode==="login"?{action:"pub_login",name,pin}:mode==="swap"?{action:"pub_swap",name,pin,slot:sel,in:PEND}:{action:"pub_save",name,pin,roster});
     if(r.error){toast(r.error);return}
     me={id:r.entry.id,name:r.entry.name};ls.set("seam-pub-me",me);
+    if(SEASON){setEnt(r.entry);$("mSave").hidden=true;$("mName").disabled=false;toast(mode==="swap"?"入れ替えた。翌日の試合から反映する":"チームを呼び出した");renderSlots();renderList();return}
     if(mode==="login"){roster=r.entry.roster.slice();toast("チームを呼び出した")}
     else toast(DEMO?"エントリーした（お試し）":"エントリーした！");
     $("mSave").hidden=true;renderSlots();renderList();
@@ -277,7 +293,9 @@ $("mGo").onclick=async()=>{
   if(DEMO)$("demoBanner").hidden=false;
   await loadBase();
   roster=roster.map(id=>POOL[id]?id:null);
-  const d=daysLeft();$("cDays").textContent=d;const LD=new Date(LOCK);$("lockTxt").textContent=`エントリー締切：日本時間 ${LD.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"})}（開幕戦の前）。締切後はチームを変更できない。`;
+  if(SEASON){["auto","clear","save"].forEach(id=>$(id).hidden=true);$("loginBtn").textContent=ENT?"別のチームを呼び出す":"登録済みのチームを呼び出す";
+    $("hint").textContent=ENT&&!ENT.swap?"外したい選手の枠をタップし、右の一覧から入れる選手を選ぶ。入れ替えはシーズン中1回・1人まで。":"締切後はチームを変更できない。シーズン中に1回だけ、1人を入れ替えられる。"}
+  const d=daysLeft();$("cDays").textContent=d;const LD=new Date(LOCK);$("lockTxt").textContent=`エントリー締切：日本時間 ${LD.toLocaleString("ja-JP",{timeZone:"Asia/Tokyo",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"})}（開幕戦の前）。${SEASON?"締切済み。シーズン中に1回だけ、1人を入れ替えられる。":"締切後はチームを変更できない（シーズン中に1回だけ、1人の入れ替えは可）。"}`;
   sel=nextEmpty(0);renderSlots();renderList();
   try{const L=await apiList();$("cEntries").textContent=f0(L.entries.length)}catch(e){$("cEntries").textContent="-"}
 })();

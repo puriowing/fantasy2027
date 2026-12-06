@@ -223,7 +223,7 @@ tr.team td.nm a{color:inherit;text-decoration:none;border-bottom:2px solid var(-
 
 <footer id="foot">SEAMは個人が運営する非公式のファンタジーベースボールで、MLBおよび各球団とは関係ありません。成績データ：MLB Stats API・Baseball Savant。<a href="about.html">利用規約・プライバシー・お問い合わせ</a></footer>
 <script src="draft/config.js?v=20261206a"></script>
-<script src="play/pub-core.js?v=20261206a"></script>
+<script src="play/pub-core.js?v=20261206b"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -255,10 +255,10 @@ function stars(){
 $("starTabs").onclick=e=>{const k=e.target.dataset.k;if(!k)return;stab=k;stars()};
 async function leaderboard(){
   let entries=[],S=null,fb=false;
-  try{entries=(await load(window.API_URL+"?pub=1")).entries||[]}catch(e){}
+  try{entries=(Date.now()>=LOCK?await load("data/season/pub_entries.json").catch(()=>load(window.API_URL+"?pub=1")):await load(window.API_URL+"?pub=1")).entries||[]}catch(e){}
   try{S=await load("data/season/rankings.json")}catch(e){try{S=await load("data/season2025/rankings.json");fb=true}catch(e2){}}
   $("sEntries").textContent=entries.length.toLocaleString("ja-JP");
-  const E=entries.filter(e=>Array.isArray(e.roster)).map(e=>({...e,sc:PubCore.score(e.roster,POOL,S?S.players:null)})).sort((a,b)=>b.sc.total-a.sc.total).slice(0,5);
+  const E=entries.filter(e=>Array.isArray(e.roster)).map(e=>({...e,sc:PubCore.score(e.roster,POOL,S?S.players:null,e.swap)})).sort((a,b)=>b.sc.total-a.sc.total).slice(0,5);
   if(!E.length){$("lbp").innerHTML=`<div class="r"><span class="nm">まだ参加者がいない。1位はあなたかもしれない。</span><a class="btn red" href="play/">チームを作る</a></div>`;return}
   $("lbp").innerHTML=E.map((e,i)=>{const top=e.sc.players.filter(Boolean).sort((a,b)=>b.p-a.p).slice(0,5);return `<a class="r" href="play/board.html?e=${encodeURIComponent(e.id)}" style="text-decoration:none;color:inherit"><span class="rk">${i+1}</span><span class="nm">${esc(e.name)}</span><span class="faces">${top.map(p=>av(POOL[p.id])).join("")}</span><span class="pt">${f1(e.sc.total)}</span></a>`}).join("");
   $("lbNote").textContent=fb?"開幕前のため、見本として2025年の成績で採点している。":"";

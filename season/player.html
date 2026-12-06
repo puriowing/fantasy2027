@@ -180,7 +180,7 @@ async function boot(){
     load(`${sdir}logs/${shard}.json`).catch(()=>({})),
     ownDir?load(ownDir+"players.json").catch(()=>({})):Promise.resolve({}),
     fallback?Promise.resolve(S):load("../data/season2025/rankings.json").catch(()=>null),
-    window.API_URL?load(window.API_URL+"?pub=1").catch(()=>({entries:[]})):Promise.resolve({entries:[]})]);
+    load("../data/season/pub_entries.json").catch(()=>window.API_URL?load(window.API_URL+"?pub=1").catch(()=>({entries:[]})):({entries:[]}))]);
   render({p,pool,prof,S,fallback,base:base.players[PID],cur:S&&S.players[PID],log:logs[PID],lg:lg[PID],s25:s25&&s25.players[PID],entries:(ent.entries||[]).filter(e=>Array.isArray(e.roster))});
 }
 function bio(prof,p){
@@ -225,7 +225,8 @@ function render(o){
   $("upd").textContent=S&&!fallback?`${md(S.date)}（現地）の試合まで反映`:fallback?"開幕前のため、今季の欄は2025年の成績を見本として表示":"";
   const same=pool.filter(x=>x.cat===p.cat&&S&&S.players[x.id]);
   const rk=cur?1+same.filter(x=>S.players[x.id].p>cur.p).length:null;
-  const picks=entries.filter(e=>e.roster.includes(PID));
+  const cur=e=>{const r=e.roster.slice();if(e.swap&&r[e.swap.slot]===e.swap.out)r[e.swap.slot]=e.swap.in;return r};
+  const picks=entries.filter(e=>cur(e).includes(PID));
   const seam={};if(base)seam[2026]=base.p;if(s25)seam[2025]=s25.p;if(cur&&!fallback)seam[+S.label]=cur.p;
   const kind=p.cat==="B"?"hit":"pit",other=kind==="hit"?"pit":"hit";
   const f=PH[String(p.mlbId)];

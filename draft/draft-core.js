@@ -7,7 +7,7 @@ var DraftCore = (function () {
   function newState() {
     return { version: 0, status: "setup", league: "ファンタジーリーグ", teams: [], seconds: 60, slots: SLOTS,
       picks: [], queues: {}, deadline: null, remaining: null, adminKey: "",
-      round: 0, sub: 0, pending: [], bids: {}, results: [], cap: 7000, draw: [] };
+      round: 0, sub: 0, pending: [], bids: {}, results: [], cap: 7000, draw: [], swaps: {} };
   }
   function rounds(s) { var n = 0; for (var k in s.slots) n += s.slots[k]; return n; }
   function totalPicks(s) { return s.teams.length * rounds(s); }
@@ -25,7 +25,18 @@ var DraftCore = (function () {
     return eligSlots(player).filter(function (k) { return c[k] < s.slots[k]; });
   }
   function canTake(s, teamId, player) { return openSlots(s, teamId, player).length > 0; }
-  function taken(s) { var t = {}; s.picks.forEach(function (p) { t[p.playerId] = p.teamId; }); return t; }
+  function taken(s) {
+    var t = {}; s.picks.forEach(function (p) { t[p.playerId] = p.teamId; });
+    for (var k in (s.swaps || {})) t[s.swaps[k]["in"]] = k;
+    return t;
+  }
+  function swapFrom(now) { var d = new Date(now - 7 * 3600e3); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
+  function roster(s, teamId) {
+    var sw = (s.swaps || {})[teamId];
+    return s.picks.filter(function (p) { return p.teamId === teamId; }).map(function (p) {
+      return sw && sw.out === p.playerId ? { teamId: teamId, playerId: sw["in"], slot: p.slot, round: p.round, swapIn: true, from: sw.from } : p;
+    });
+  }
   function autoChoice(s, teamId, pool, poolList) {
     var t = taken(s);
     var fit = function (p) { return openSlots(s, teamId, p).length > 0; };
@@ -149,6 +160,24 @@ var DraftCore = (function () {
         if (a.newKey !== undefined) s.adminKey = String(a.newKey);
         s.picks = []; s.queues = {}; s.results = []; s.bids = {}; s.draw = []; s.pending = []; s.round = 0; s.sub = 0; s.status = "ready";
         break;
+      case "swap":
+        if (s.status !== "done") { err = "入れ替えはドラフト終了後にできます"; break; }
+        if (!s.teams.some(function (t) { return t.id === a.teamId; })) { err = "チームが見つかりません"; break; }
+        if (!s.swaps) s.swaps = {};
+        if (s.swaps[a.teamId]) { err = "入れ替えはシーズン中1回までです"; break; }
+        var op = s.picks.filter(function (p) { return p.teamId === a.teamId && p.playerId === a.out; })[0];
+        if (!op) { err = "外す選手がこのチームにいません"; break; }
+        var ip = pool[a["in"]];
+        if (!ip) { err = "選手が見つかりません"; break; }
+        if (taken(s)[ip.id]) { err = "その選手はほかのチームにいます"; break; }
+        if (eligSlots(ip).indexOf(op.slot) < 0) { err = "その選手は" + SLOT_NAME[op.slot] + "の枠に入れられません"; break; }
+        s.swaps[a.teamId] = { out: op.playerId, "in": ip.id, slot: op.slot, from: swapFrom(now), at: new Date(now).toISOString() };
+        break;
+      case "unswap":
+        if (!isAdmin(s, a)) { err = "幹事キーが違います"; break; }
+        if (!s.swaps || !s.swaps[a.teamId]) { err = "このチームは入れ替えていません"; break; }
+        delete s.swaps[a.teamId];
+        break;
       case "rename":
         if (!isAdmin(s, a)) { err = "幹事キーが違います"; break; }
         var ln = String(a.league || "").replace(/[<>&"'\u0000-\u001f]/g, "").trim();
@@ -231,6 +260,6 @@ var DraftCore = (function () {
   }
   return { newState: newState, apply: apply, publicState: publicState, counts: counts, totalPicks: totalPicks,
     rounds: rounds, SLOTS: SLOTS, SLOT_ORDER: SLOT_ORDER, CAT_NAME: CAT_NAME, SLOT_NAME: SLOT_NAME,
-    openSlots: openSlots, eligSlots: eligSlots, taken: taken, capCheck: capCheck, teamTotal: teamTotal, SLOT_LIST: SLOT_LIST, luxuryTax: luxuryTax, BONUS_REF: 300, BONUS_RATE: 0.2 };
+    openSlots: openSlots, eligSlots: eligSlots, taken: taken, roster: roster, swapFrom: swapFrom, capCheck: capCheck, teamTotal: teamTotal, SLOT_LIST: SLOT_LIST, luxuryTax: luxuryTax, BONUS_REF: 300, BONUS_RATE: 0.2 };
 })();
 if (typeof module !== "undefined") module.exports = DraftCore;
