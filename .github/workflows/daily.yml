@@ -1,0 +1,47 @@
+name: daily-points
+on:
+  schedule:
+    - cron: "0 21 * 3-11 *"
+  workflow_dispatch:
+    inputs:
+      test_date:
+        description: "試運転する日付（例 2026-09-27）。入れると結果は保存しない"
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: daily
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: test run
+        if: ${{ inputs.test_date != '' }}
+        env:
+          SEASON_DIR: /tmp/season-test
+        run: |
+          python3 season/daily.py "${{ inputs.test_date }}"
+          python3 season/leagues.py
+          python3 season/rankings.py
+          ls -R /tmp/season-test | head -40
+      - name: daily update
+        if: ${{ inputs.test_date == '' }}
+        run: |
+          python3 season/daily.py
+          python3 season/leagues.py
+          python3 season/rankings.py
+      - name: commit
+        if: ${{ inputs.test_date == '' }}
+        run: |
+          git config user.name "seam-bot"
+          git config user.email "seam-bot@users.noreply.github.com"
+          git add data/season
+          git diff --cached --quiet && exit 0
+          git commit -m "daily update"
+          git pull --rebase -q
+          git push

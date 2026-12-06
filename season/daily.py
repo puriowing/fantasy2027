@@ -116,6 +116,7 @@ def compute_day(date, events=None):
         p["b"] = round(p["b"], 2); p["x"] = round(p["x"], 2); p["p"] = round(p["b"] + p["x"], 2)
         if not p["x_c"]: del p["x_c"]
     out = {"date": date, "games": len(pks), "players": players}
+    if not pks: return out
     os.makedirs(os.path.join(OUT_DIR, "daily"), exist_ok=True)
     json.dump(out, open(os.path.join(OUT_DIR, "daily", f"{date}.json"), "w"), separators=(",", ":"))
     return out
