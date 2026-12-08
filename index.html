@@ -251,8 +251,8 @@ const ST=[["JP","日本人選手"],["B","野手"],["SP","先発"],["RP","救援"
 function stars(){
   $("starTabs").innerHTML=ST.map(([k,v])=>`<button data-k="${k}" class="${k===stab?"on":""}">${v}</button>`).join("");
   const sum={};POOLS.forEach(p=>sum[p.mlbId]=(sum[p.mlbId]||0)+p.ref);
-  const xs=(stab==="JP"?POOLS.filter(p=>p.jp).sort((a,b)=>sum[b.mlbId]-sum[a.mlbId]||b.ref-a.ref):POOLS.filter(p=>p.cat===stab).sort((a,b)=>b.ref-a.ref)).slice(0,12);
-  $("stars").innerHTML=xs.map((p,i)=>{const f=PH[String(p.mlbId)];return `<a class="star" href="season/player.html?id=${encodeURIComponent(p.id)}"><div class="img c-${p.cat}" style="background:var(--${p.cat})">${stab==="JP"?"":`<span class="rk">${i+1}</span>`}${esc(ini(p))}${f?`<img src="${img(f,340)}" alt="" loading="lazy" onerror="this.remove()">`:""}</div><div class="meta"><b>${esc(nm(p))}</b><span>${esc(p.teamJa||p.team)}</span><div class="pt">${f1(p.ref)}<span> pt</span></div></div></a>`}).join("");
+  const xs=(stab==="JP"?POOLS.filter(p=>p.jp&&(p.cat==="B"||!POOLS.some(q=>q.mlbId===p.mlbId&&q.cat==="B"))).sort((a,b)=>sum[b.mlbId]-sum[a.mlbId]||b.ref-a.ref):POOLS.filter(p=>p.cat===stab).sort((a,b)=>b.ref-a.ref)).slice(0,12);
+  $("stars").innerHTML=xs.map((p,i)=>{const f=PH[String(p.mlbId)];return `<a class="star" href="season/player.html?id=${encodeURIComponent(p.id)}"><div class="img c-${p.cat}" style="background:var(--${p.cat})">${stab==="JP"?"":`<span class="rk">${i+1}</span>`}${esc(ini(p))}${f?`<img src="${img(f,340)}" alt="" loading="lazy" onerror="this.remove()">`:""}</div><div class="meta">${(()=>{const two=stab==="JP"&&sum[p.mlbId]!==p.ref;return `<b>${esc(two?nm(p).replace(/（.*?）/,""):nm(p))}</b><span>${esc(p.teamJa||p.team)}${two?"・打者＋投手":""}</span><div class="pt">${f1(two?sum[p.mlbId]:p.ref)}<span> pt</span></div>`})()}</div></a>`}).join("");
 }
 $("starTabs").onclick=e=>{const k=e.target.dataset.k;if(!k)return;stab=k;stars()};
 async function leaderboard(){
